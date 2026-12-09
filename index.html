@@ -189,18 +189,27 @@ const tc = sec => [Math.floor(sec / 3600), Math.floor(sec / 60) % 60, sec % 60].
 
 /* ============ Portfolio (pawelmotion.com, stan 2026-11-24), numery jak w portfolio.md ============ */
 const PORTFOLIO = [
-  { id: 1, title: 'Bible Unbound – Gospel', type: 'Explainer 2D, 5 min', pl: 'https://pawelmotion.com/pl/realizacje/gospel/', en: 'https://pawelmotion.com/en/work/gospel/', tags: ['explainer', 'biblijny', '2D'] },
-  { id: 2, title: 'Bible Unbound – Intro', type: 'Czołówka 2D/3D', pl: 'https://pawelmotion.com/pl/realizacje/bible-unbound-intro/', en: 'https://pawelmotion.com/en/work/bible-unbound-intro/', tags: ['intro', 'seria wideo'] },
-  { id: 3, title: 'Bible Unbound – Tomasz Apostoł', type: 'Kolaż 2.5D', pl: 'https://pawelmotion.com/pl/realizacje/tomasz-apostol/', en: 'https://pawelmotion.com/en/work/thomas-apostol/', tags: ['biblijny', 'storytelling'] },
-  { id: 4, title: 'Uwielbienie w Centrum Miasta 2022', type: 'Spot 3D', pl: 'https://pawelmotion.com/pl/realizacje/uwielbienie-w-centrum-miasta-2022/', en: 'https://pawelmotion.com/en/work/worship-in-the-city-center-2022/', tags: ['3D', 'uwielbienie', 'wydarzenie'] },
-  { id: 5, title: 'Panama w Kielcach – ŚDM 2019', type: 'Spot wydarzenia', pl: 'https://pawelmotion.com/pl/realizacje/panama-w-kielcach/', en: 'https://pawelmotion.com/en/work/panama-in-kielce/', tags: ['młodzież', 'ŚDM', 'spot'] },
-  { id: 6, title: 'Kościół Ducha Świętego', type: 'Film jubileuszowy 3D', pl: 'https://pawelmotion.com/pl/realizacje/kosciol-ducha-swietego/', en: 'https://pawelmotion.com/en/work/church-of-the-holy-spirit/', tags: ['jubileusz', '3D'] },
-  { id: 7, title: 'Muzeum Narodowe – Widok Chęcin', type: 'Animacja obrazu 2.5D', pl: 'https://pawelmotion.com/pl/realizacje/widok-checin/', en: 'https://pawelmotion.com/en/work/view-of-checiny/', tags: ['sztuka', 'muzeum'] },
-  { id: 8, title: 'Muzeum Narodowe – Nikifor', type: 'Animacja i montaż', pl: 'https://pawelmotion.com/pl/realizacje/nikifor/', en: 'https://pawelmotion.com/en/work/nikifor/', tags: ['sztuka', 'muzeum'] },
-  { id: 9, title: 'Trileas', type: 'Animacja logo', pl: 'https://pawelmotion.com/pl/realizacje/trileas-animacja-logo/', en: 'https://pawelmotion.com/en/work/trileas-animation-logo/', tags: ['logo'] },
-  { id: 10, title: '4 ECO', type: 'Explainer 2D', pl: 'https://pawelmotion.com/pl/realizacje/4-eco/', en: 'https://pawelmotion.com/en/work/4-eco/', tags: ['explainer'] },
-  { id: 11, title: 'YAGOOSH – Puppeteer', type: 'Teledysk 2.5D', pl: 'https://pawelmotion.com/pl/realizacje/puppeteer/', en: 'https://pawelmotion.com/en/work/puppeteer/', tags: ['teledysk'] },
-  { id: 17, title: 'Redemptio', type: 'Animacja autorska', pl: 'https://pawelmotion.com/pl/realizacje/redemptio/', en: 'https://pawelmotion.com/en/work/redemptio/', tags: ['duchowość'] },
+  { id: 1, title: "Bible Unbound – Gospel", type: "Explainer 2D, 5 min", pl: 'https://pawelmotion.com/pl/realizacje/gospel/', en: 'https://pawelmotion.com/en/work/gospel/', img: 'https://pawelmotion.com/assets/The-Gospel-Explained-in-Five-Minutes.jpg' },
+  { id: 2, title: "Bible Unbound – Intro", type: "Czołówka 2D/3D", pl: 'https://pawelmotion.com/pl/realizacje/bible-unbound-intro/', en: 'https://pawelmotion.com/en/work/bible-unbound-intro/', img: 'https://pawelmotion.com/assets/bible-unbound-intro-cover.webp' },
+  { id: 3, title: "Bible Unbound – Tomasz Apostoł", type: "Kolaż 2.5D", pl: 'https://pawelmotion.com/pl/realizacje/tomasz-apostol/', en: 'https://pawelmotion.com/en/work/thomas-apostol/', img: 'https://pawelmotion.com/assets/Thomas-the-Apostle-cover.png' },
+  { id: 4, title: "Uwielbienie w Centrum Miasta 2022", type: "Spot 3D wydarzenia", pl: 'https://pawelmotion.com/pl/realizacje/uwielbienie-w-centrum-miasta-2022/', en: 'https://pawelmotion.com/en/work/worship-in-the-city-center-2022/', img: 'https://pawelmotion.com/assets/worship-in-the-city-center-2022-cover.png' },
+  { id: 5, title: "Panama w Kielcach – ŚDM 2019", type: "Spot wydarzenia", pl: 'https://pawelmotion.com/pl/realizacje/panama-w-kielcach/', en: 'https://pawelmotion.com/en/work/panama-in-kielce/', img: 'https://pawelmotion.com/assets/panama-in-kielce-cover.jpeg' },
+  { id: 6, title: "Kościół Ducha Świętego", type: "Film jubileuszowy 3D", pl: 'https://pawelmotion.com/pl/realizacje/kosciol-ducha-swietego/', en: 'https://pawelmotion.com/en/work/church-of-the-holy-spirit/', img: 'https://pawelmotion.com/assets/Stained-Glass-of-the-Holy-Spirit-cover.jpg' },
+  { id: 7, title: "Muzeum Narodowe – Widok Chęcin", type: "Animacja obrazu 2.5D", pl: 'https://pawelmotion.com/pl/realizacje/widok-checin/', en: 'https://pawelmotion.com/en/work/view-of-checiny/', img: 'https://pawelmotion.com/assets/Cover-Jozef-Szermentowski-WIDOK-CHECIN.jpg' },
+  { id: 8, title: "Muzeum Narodowe – Nikifor", type: "Animacja i montaż", pl: 'https://pawelmotion.com/pl/realizacje/nikifor/', en: 'https://pawelmotion.com/en/work/nikifor/', img: 'https://pawelmotion.com/assets/Nikifor-Cover.jpg' },
+  { id: 9, title: "Trileas", type: "Animacja logo", pl: 'https://pawelmotion.com/pl/realizacje/trileas-animacja-logo/', en: 'https://pawelmotion.com/en/work/trileas-animation-logo/', img: 'https://pawelmotion.com/assets/Logo-trileas-cover.png' },
+  { id: 10, title: "4 ECO", type: "Explainer 2D", pl: 'https://pawelmotion.com/pl/realizacje/4-eco/', en: 'https://pawelmotion.com/en/work/4-eco/', img: 'https://pawelmotion.com/assets/4-eco-cover.jpeg' },
+  { id: 11, title: "YAGOOSH – Puppeteer", type: "Teledysk 2.5D", pl: 'https://pawelmotion.com/pl/realizacje/puppeteer/', en: 'https://pawelmotion.com/en/work/puppeteer/', img: 'https://pawelmotion.com/assets/PUPPETEER-cover.jpg' },
+  { id: 21, title: "Chrześcijańskie Granie 2023", type: "Seria spotów festiwalu", pl: 'https://pawelmotion.com/pl/realizacje/chrzescijanskie-granie-2023/', en: 'https://pawelmotion.com/en/work/christian-granie-festival-2023/', img: 'https://pawelmotion.com/assets/chrzescijanskie-granie-2023-cover.jpg' },
+  { id: 22, title: "Uwielbienie „W świetle Chrystusa” 2026", type: "Seria spotów pionowych", pl: 'https://pawelmotion.com/pl/realizacje/uwielbienie-2026-w-swietle-chrystusa/', en: 'https://pawelmotion.com/en/work/worship-2026-in-the-light-of-christ/', img: 'https://pawelmotion.com/assets/uwielbienie-2026-w-swietle-chrystusa-cover.jpg' },
+  { id: 23, title: "Oprawa sceny 40. ŚDM Diecezji Kieleckiej", type: "Tła i intro na ekrany sceniczne", pl: 'https://pawelmotion.com/pl/realizacje/sdm-kielce-2025/', en: 'https://pawelmotion.com/en/work/sdm-kielce-2025/', img: 'https://pawelmotion.com/assets/sdm-kielce-2025-kwadrat.jpg' },
+  { id: 24, title: "Forum Kierunek Uwielbienie 2026", type: "Spoty, Reels i Shorts", pl: 'https://pawelmotion.com/pl/realizacje/kierunek-uwielbienie-2026/', en: 'https://pawelmotion.com/en/work/kierunek-uwielbienie-forum-2026/', img: 'https://pawelmotion.com/assets/kierunek-uwielbienie-2026-cover.jpg' },
+  { id: 25, title: "NERI Films", type: "Logo i animacja logo", pl: 'https://pawelmotion.com/pl/realizacje/logo-neri-films/', en: 'https://pawelmotion.com/en/work/neri-films-logo/', img: 'https://pawelmotion.com/assets/neri-films-logo-3d-cover.jpg' },
+  { id: 26, title: "Bible Unbound – intro „Mojżesz”", type: "Animowane intro, akwarela", pl: 'https://pawelmotion.com/pl/realizacje/bible-unbound-intro-mojzesz/', en: 'https://pawelmotion.com/en/work/bible-unbound-moses-intro/', img: 'https://pawelmotion.com/assets/moses-intro-bible-unbound-cover.jpg' },
+  { id: 27, title: "Adwent i Boże Narodzenie 2024", type: "Animowane ilustracje dla parafii", pl: 'https://pawelmotion.com/pl/realizacje/adwent-i-boze-narodzenie-2024/', en: 'https://pawelmotion.com/en/work/advent-and-christmas-2024/', img: 'https://pawelmotion.com/assets/adwent-2024-cover.jpg' },
+  { id: 28, title: "Wielki Post i Wielkanoc 2026", type: "Animacje 3D dla parafii", pl: 'https://pawelmotion.com/pl/realizacje/wielki-post-i-wielkanoc-2026/', en: 'https://pawelmotion.com/en/work/lent-and-easter-2026/', img: 'https://pawelmotion.com/assets/wielkanoc-2026-alleluja-kwadrat.jpg' },
+  { id: 29, title: "Modern Iconostasis 3D", type: "Wizualizacja 3D przestrzeni sakralnej", pl: 'https://pawelmotion.com/pl/realizacje/modern-iconostasis-3d/', en: 'https://pawelmotion.com/en/work/modern-iconostasis-3d/', img: 'https://pawelmotion.com/assets/modern-iconostasis-3d-cover.jpg' },
+  { id: 30, title: "Kwadrat myśli", type: "Wizualizacja do wystawy", pl: 'https://pawelmotion.com/pl/realizacje/kwadrat-mysli/', en: 'https://pawelmotion.com/en/work/the-square-of-thoughts/', img: 'https://pawelmotion.com/assets/kwadrat-mysli-cover.jpg' },
 ];
 function leadProject(l) {
   if (l.projectTitle) return { title: l.projectTitle, type: l.projectType || '', url: l.projectUrl };
@@ -357,13 +366,35 @@ function mainText(md) {
 }
 const SIGNAL_RE = /jubileusz|rocznic|lecie\b|zapisy|zapisz się|rejestracj|registration|register|festiwal|festival|koncert|concert|konferencj|conference|rekolekcj|retreat|wystaw|exhibition|premier|launch|nowa seria|new series|kampani|campaign|zbiórk|dni otwarte|open day|rekrutacj|rebranding|nowe logo|ŚDM|światowe dni młodzieży|world youth day|pielgrzymk/i;
 const BUDGET_RE = /bilet|tickets?\b|sponsor|partnerzy|partners\b|patronat|patron medialny|arena|stadion|stadium|amfiteatr|hala |registration fee|opłata|wpisowe|ogólnopolsk|międzynarodow|international|national|telewizj|transmisj|livestream/i;
+// Dobór projektów: każda reguła podaje do 3 pasujących realizacji, od najlepszej.
 const PROJECT_RULES = [
-  [/jubileusz|rocznic|lecie\b|anniversary|jubilee/i, 6], [/ŚDM|światowe dni młodzieży|world youth day|młodzież|youth/i, 5],
-  [/muzeum|museum|wystaw|exhibition|sztuka sakraln|sacred art/i, 7], [/uwielbien|worship|koncert|concert|festiwal|festival/i, 4],
-  [/konferencj|conference|kongres|congress|summit|zjazd|forum|gala|rekolekcj|retreat|spotkanie młodych|camp\b|obóz/i, 4],
-  [/nowe logo|new logo|rebranding|rebrand|nowa marka|new brand|nowa identyfikacja|new identity/i, 9], [/seria wideo|video series|podcast|kanał|youtube|czołówk/i, 2],
-  [/biblij|bible|ewangeli|gospel|katechez/i, 1], [/zbiórk|kampani|campaign|fundacj|charity|explainer/i, 10], [/płyt|album|teledysk|music video/i, 11],
+  [/jubileusz|rocznic|lecie\b|anniversary|jubilee/i, [6, 23, 28]],
+  [/ŚDM|światowe dni młodzieży|world youth day|młodzież|youth/i, [5, 23, 22]],
+  [/muzeum|museum|wystaw|exhibition|sztuka sakraln|sacred art/i, [7, 30, 8]],
+  [/uwielbien|worship|koncert|concert|festiwal|festival/i, [21, 22, 4]],
+  [/konferencj|conference|kongres|congress|summit|zjazd|forum|gala|rekolekcj|retreat|spotkanie młodych|camp\b|obóz/i, [23, 21, 5]],
+  [/adwent|advent|boże narodzenie|christmas|wielki post|lent|wielkanoc|easter|parafi|parish/i, [27, 28, 6]],
+  [/nowe logo|new logo|rebranding|rebrand|nowa marka|new brand|nowa identyfikacja|new identity/i, [25, 9]],
+  [/seria wideo|video series|podcast|kanał|youtube|czołówk|intro\b/i, [2, 26, 24]],
+  [/biblij|bible|ewangeli|gospel|katechez/i, [1, 26, 3]],
+  [/zbiórk|kampani|campaign|fundacj|charity|explainer/i, [10, 1, 22]],
+  [/płyt|album|teledysk|music video/i, [11, 21]],
 ];
+function suggestProjects(head, text) {
+  const out = [];
+  for (const src of [head, text]) for (const [re, ids] of PROJECT_RULES) if (re.test(src || '')) ids.forEach(id => { if (!out.includes(id) && PORTFOLIO.some(p => p.id === id)) out.push(id); });
+  return out.slice(0, 3);
+}
+// Propozycje dla leada: główny projekt zawsze pierwszy.
+// Najpierw projekty, które są już w treści maila, potem główny projekt leada i propozycje aplikacji.
+function leadSuggestions(l) {
+  const inMail = l.draft ? PORTFOLIO.filter(p => l.draft.body.includes(p.pl) || l.draft.body.includes(p.en)) : [];
+  const main = PORTFOLIO.find(p => p.id === l.projectId) || (l.projectTitle && PORTFOLIO.find(p => normName(p.title) === normName(l.projectTitle)));
+  const ids = l.suggested && l.suggested.length ? l.suggested : suggestProjects([l.signal, l.org].join(' '), l.notes);
+  const out = [];
+  [...inMail, main, ...ids.map(id => PORTFOLIO.find(p => p.id === id))].forEach(p => { if (p && !out.some(x => x.id === p.id)) out.push(p); });
+  return out.slice(0, 3).map(p => ({ ...p, inMail: inMail.some(x => x.id === p.id) }));
+}
 const OWN_ORG = /diecezj|archidiecezj|kuria|parafi|zakon|zgromadzeni|sanktuari|klasztor|wspólnot|fundacj|muzeum|museum/i;
 const PORTAL_RE = /portal|news|gazeta|tygodnik|magazyn|magazine|serwis|wiadomości|wiadomosci|telewizj|radio|\btv\b/i;
 // Nisza: na stronie musi być choć jedno słowo związane z wiarą.
@@ -391,8 +422,8 @@ function scoreLead(lead, page) {
   const sig = wordAt(head, SIGNAL_RE) || wordAt(text, SIGNAL_RE);
   const signalOk = !!sig && !near;
   const budget = wordAt(text, BUDGET_RE);
-  const rule = PROJECT_RULES.find(([re]) => re.test(head)) || PROJECT_RULES.find(([re]) => re.test(text));
-  const proj = rule && PORTFOLIO.find(p => p.id === rule[1]);
+  const suggested = suggestProjects(head, text);
+  const proj = suggested.length ? PORTFOLIO.find(p => p.id === suggested[0]) : null;
   const contactOk = /@/.test(lead.contact) || /^https?:/.test(lead.contact);
   const met = [signalOk, !!budget, !!proj, contactOk].filter(Boolean).length;
   let score = met === 4 ? 3 : met >= 2 ? 2 : 1;
@@ -411,7 +442,7 @@ function scoreLead(lead, page) {
   if (near) notes.push('Termin może być za blisko (mniej niż 4 tygodnie), sprawdź w źródle.');
   return {
     score, status: 'oceniony', reason: 'Ocena automatyczna: ' + why.join(', ') + '.',
-    projectId: proj ? proj.id : null, projectTitle: proj ? proj.title : '', projectType: proj ? proj.type : '',
+    suggested, projectId: proj ? proj.id : null, projectTitle: proj ? proj.title : '', projectType: proj ? proj.type : '',
     projectUrl: proj ? (lead.lang === 'EN' ? proj.en : proj.pl) : '',
     notes: [baseNotes(lead.notes), ...notes].filter(Boolean).join(' '),
   };
@@ -456,6 +487,26 @@ const TEMPLATE_IDEAS = {
         en: ['I could create a short explainer that explains the goal of your campaign in a minute.', 'It is an explainer that makes a complex topic simple.'] },
 };
 TEMPLATE_IDEAS[8] = TEMPLATE_IDEAS[7];
+Object.assign(TEMPLATE_IDEAS, {
+  21: { pl: ['Można przygotować serię spotów promujących wydarzenie: spot główny i krótkie wersje pionowe do mediów społecznościowych.', 'To seria spotów festiwalowych z animowaną typografią, na YouTube i do mediów społecznościowych.'],
+        en: ['I could create a promo series for your event: a main spot and short vertical versions for social media.', 'It is a festival promo series with kinetic typography, made for YouTube and social media.'] },
+  22: { pl: ['Można przygotować serię krótkich pionowych spotów, z których każdy przedstawi jednego gościa lub prelegenta.', 'To seria spotów, w której każdy przedstawia jednego gościa wydarzenia.'],
+        en: ['I could create a series of short vertical spots, each introducing one of your guests or speakers.', 'It is a series in which each spot introduces one guest of the event.'] },
+  23: { pl: ['Na dzień wydarzenia można przygotować animowane tła i intro na ekrany sceniczne, spójne z Państwa grafiką.', 'To oprawa ekranów scenicznych zbudowana na oficjalnym plakacie wydarzenia.'],
+        en: ['For the event day I could create animated backgrounds and an intro for the stage screens, matching your visual identity.', 'It is a set of stage screen visuals built on the official event poster.'] },
+  24: { pl: ['Można przygotować nastrojowy spot do hasła wydarzenia, w wersji poziomej i na Reels oraz Shorts.', 'To spoty do hasła wydarzenia, w wersji poziomej i na Reels oraz Shorts.'],
+        en: ['I could create an atmospheric spot built on your event theme, in horizontal and Reels/Shorts versions.', 'It is a set of theme spots in horizontal and Reels/Shorts versions.'] },
+  25: { pl: ['Można przygotować animację Państwa znaku, która otworzy filmy i transmisje.', 'To logo i animacja logo dla katolickiego studia filmowego.'],
+        en: ['I could create an animation of your logo to open your videos and livestreams.', 'It is a logo and logo animation for a Catholic film studio.'] },
+  26: { pl: ['Można przygotować animowane intro, które w kilka sekund wprowadzi widza w opowieść.', 'To intro do filmu biblijnego, w technice akwareli.'],
+        en: ['I could create an animated intro that draws viewers into the story within seconds.', 'It is an intro for a biblical film, in a watercolor style.'] },
+  27: { pl: ['Można przygotować serię krótkich animowanych ilustracji na kolejne tygodnie, do mediów społecznościowych.', 'To seria animowanych ilustracji na Adwent i Boże Narodzenie dla parafii.'],
+        en: ['I could create a series of short animated illustrations for the coming weeks, for social media.', 'It is a series of animated illustrations for Advent and Christmas made for a parish.'] },
+  28: { pl: ['Można przygotować serię krótkich animacji 3D na kolejne etapy okresu liturgicznego.', 'To seria animacji 3D na Wielki Post i Wielkanoc dla parafii.'],
+        en: ['I could create a series of short 3D animations for the stages of the liturgical season.', 'It is a series of 3D animations for Lent and Easter made for a parish.'] },
+  30: { pl: ['Można przygotować animowaną wizualizację, która przedłuży wystawę w formie filmu.', 'To wizualizacja towarzysząca wystawie sztuki.'],
+        en: ['I could create an animated visualization that extends the exhibition into a film.', 'It is a visualization made to accompany an art exhibition.'] },
+});
 function makeDraft(l) {
   const en = l.lang === 'EN';
   const title = cut(((l.signal || '').split(/:\s/)[0] || l.org || '').replace(/[„”"]/g, ''), 90) || cut(l.org, 90);
@@ -494,7 +545,7 @@ function addExample(body, p, en) {
 // Ponowna ocena nie rusza szkicu ani projektu, jeśli szkic już jest (mógł go poprawić użytkownik).
 // Wyjątek: szkic z szablonu, którego nikt nie zmieniał, dostaje nowy projekt i nowy szkic.
 const untouchedTemplate = l => !!l.draft && JSON.stringify(l.draft) === JSON.stringify(makeDraft(l));
-const keepWritten = (l, s) => (l.draft && !untouchedTemplate(l)) ? { score: s.score, reason: s.reason, notes: s.notes, status: s.status } : { ...s, draft: makeDraft({ ...l, ...s }) };
+const keepWritten = (l, s) => (l.draft && !untouchedTemplate(l)) ? { score: s.score, reason: s.reason, notes: s.notes, status: s.status, suggested: s.suggested } : { ...s, draft: makeDraft({ ...l, ...s }) };
 
 // Oceń leady bez oceny: pobiera stronę źródła (1 kredyt na lead).
 async function scoreExisting(key, leads, say) {
@@ -898,7 +949,27 @@ function LeadSheet({ lead, patchLead, close, goMessage }) {
         {lead.sentAt && <Row k="Wysłano"><span className="font-mono text-[0.9375rem]">{fmt(lead.sentAt)}{lead.followupAt && ' · follow-up ' + fmt(lead.followupAt)}</span></Row>}
         {lead.status === 'odrzucony' && <Row k="Powód">{lead.rejectReason}</Row>}
       </div>
-      {p && <div className="space-y-3 px-6 pb-6"><div className="text-[0.9375rem] text-fg3">Dopasowany projekt</div><Frame p={p} /></div>}
+      <div className="space-y-3 px-6 pb-6">
+        <div className="text-[0.9375rem] text-fg3">Proponowane projekty</div>
+        {leadSuggestions(lead).map((sp, i) => (
+          <div key={sp.id} className={cn('flex gap-3 rounded-xl border p-2', sp.inMail || (i === 0 && !leadSuggestions(lead).some(x => x.inMail)) ? 'border-accent/40 bg-accent/[0.06]' : 'border-fg/[0.08] bg-side')}>
+            <img src={sp.img} alt={sp.title} loading="lazy" className="h-20 w-32 shrink-0 rounded-lg bg-raised object-cover" />
+            <div className="min-w-0 flex-1">
+              <div className="text-sm text-fg">{sp.title}</div>
+              <div className="text-[0.9375rem] text-fg3">{sp.type}{sp.inMail ? ' · jest w mailu' : i === 0 ? ' · główny dla leada' : ''}</div>
+              <div className="mt-2 flex flex-wrap gap-2">
+                <Button size="sm" variant="secondary" onClick={() => window.open(lead.lang === 'EN' ? sp.en : sp.pl, '_blank', 'noopener')}><Icon name="external" />Zobacz</Button>
+                {i > 0 && <Button size="sm" variant="secondary" onClick={() => set({ projectId: sp.id, projectTitle: '', projectType: '', projectUrl: '' }, 'Główny projekt: ' + sp.title)}>Ustaw jako główny</Button>}
+              </div>
+            </div>
+          </div>
+        ))}
+        <Select value="" onChange={e => { const sp = PORTFOLIO.find(x => x.id === Number(e.target.value)); if (sp) set({ projectId: sp.id, projectTitle: '', projectType: '', projectUrl: '' }, 'Główny projekt: ' + sp.title); }} className="w-full">
+          <option value="">Wybierz inny projekt jako główny…</option>
+          {PORTFOLIO.map(x => <option key={x.id} value={x.id}>{x.title} ({x.type})</option>)}
+        </Select>
+        <p className="text-[0.9375rem] text-fg3">Zmiana tutaj nie przepisuje szkicu. Link w treści maila zmienisz w Wiadomościach, w panelu „Przykłady w mailu”.</p>
+      </div>
       {lead.draft && (
         <div className="px-6 pb-6"><div className="rounded-xl border border-fg/[0.06] bg-side p-4">
           <div className="text-[0.9375rem] text-fg3">Szkic</div><div className="mt-1 text-sm text-fg">{lead.draft.subject}</div>
@@ -945,6 +1016,7 @@ function Examples({ msg, en, onChange }) {
       {links.length === 0 && <p className="text-[0.9375rem] text-fg3">W treści nie ma linku do projektu z portfolio.</p>}
       {links.map(({ p, i, extra }) => (
         <div key={i} className="flex flex-wrap items-center gap-2">
+          <img src={p.img} alt="" loading="lazy" className="h-12 w-20 shrink-0 rounded-md bg-raised object-cover" />
           <a href={projUrl(p, en)} target="_blank" rel="noopener" className="min-w-0 flex-1 text-sm text-fg underline decoration-fg/30 underline-offset-4 hover:decoration-fg">{p.title}<span className="ml-2 text-[0.8125rem] text-fg3 no-underline">{p.type}</span></a>
           <Button size="sm" variant="secondary" onClick={() => window.open(projUrl(p, en), '_blank', 'noopener')}><Icon name="external" />Zobacz</Button>
           <Select value="" onChange={e => { const np = PORTFOLIO.find(x => x.id === Number(e.target.value)); if (np) onChange(swapExample(msg.body, i, np, en, extra), extra ? undefined : np.id); }} className="w-40">
@@ -1208,12 +1280,12 @@ function Settings({ data, patchSettings, conn, connect, refresh, gh, ghConnect, 
         <Section title="Portfolio" desc="Projekty, które AI dobiera do leadów. Źródło: pawelmotion.com, pełna lista w portfolio.md" className="xl:col-span-2">
           <div className="scroll-thin overflow-x-auto">
             <table className="w-full text-sm">
-              <thead><tr className="border-b border-fg/[0.06] text-left text-xs text-fg3"><th className="h-9 pr-3 font-normal">Projekt</th><th className="hidden h-9 px-3 font-normal sm:table-cell">Typ</th><th className="hidden h-9 px-3 font-normal md:table-cell">Tagi</th><th className="h-9 pl-3 text-right font-normal">Linki</th></tr></thead>
+              <thead><tr className="border-b border-fg/[0.06] text-left text-xs text-fg3"><th className="h-9 pr-3 font-normal">Projekt</th><th className="hidden h-9 px-3 font-normal sm:table-cell">Typ</th><th className="hidden h-9 px-3 font-normal md:table-cell">Miniatura</th><th className="h-9 pl-3 text-right font-normal">Linki</th></tr></thead>
               <tbody>
                 {PORTFOLIO.map(p => (
                   <tr key={p.id} className="border-b border-fg/[0.04] last:border-0">
                     <td className="py-3 pr-3">{p.title}</td><td className="hidden px-3 text-[0.9375rem] text-fg2 sm:table-cell">{p.type}</td>
-                    <td className="hidden px-3 font-mono text-xs text-fg3 md:table-cell">{p.tags.join(' · ')}</td>
+                    <td className="hidden px-3 md:table-cell"><img src={p.img} alt="" loading="lazy" className="h-10 w-16 rounded object-cover" /></td>
                     <td className="whitespace-nowrap pl-3 text-right font-mono text-xs"><a className="text-fg2 hover:text-fg" href={p.pl} target="_blank" rel="noopener">PL</a><span className="mx-2 text-fg3">·</span><a className="text-fg2 hover:text-fg" href={p.en} target="_blank" rel="noopener">EN</a></td>
                   </tr>
                 ))}
