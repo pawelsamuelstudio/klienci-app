@@ -608,6 +608,10 @@ async function notify(title, body) {
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
 const ONLINE = location.protocol.startsWith('http');
 
+// Wyznanie: katolickie albo inne chrześcijańskie. Ręczny wybór (lead.denom) ma pierwszeństwo przed słowami.
+const CATHOLIC_RE = /katolic|(?<![a-ząćęłńóśźż])św\.\s|święt(ego|ej) [A-ZĄĆĘŁŃÓŚŹŻ]|maryj|matki bożej|matka boża|niepokalan|różaniec|rozaniec|adoracj|eucharyst|parafi|diecez|kuria|zakon|zgromadzeni|sanktuari|klasztor|bonifrat|franciszk|dominikan|jezuic|salezjan|pallotyn|paulin|karmel|kapucyn|siostr[ya] |ŚDM|swiatowe-dni|światowe dni młodzieży|caritas|oaza|światło-życie|swiatlo-zycie|neokatechumen|odnowa w duchu|biskup|kardynał|papie|watykan|msza|catholic|diocese|archdiocese|parish|vatican|world youth day|knights of columbus|franciscan|dominican|jesuit|salesian|carmelite/i;
+const isCatholic = l => l.denom ? l.denom === 'katolickie' : CATHOLIC_RE.test([l.org, l.signal, l.source, l.website, l.notes].join(' '));
+
 /* ============ Logika ============ */
 const isFollowDue = l => l.status === 'wyslany' && !l.followupAt && since(l.sentAt) >= 7;
 const REPLIED = ['odpowiedz', 'rozmowa', 'zlecenie'];
@@ -760,10 +764,12 @@ const LEAD_TABS = [
 function Leads({ data, tab, setTab, openLead }) {
   const [q, setQ] = useState('');
   const [seg, setSeg] = useState('all');
+  const [den, setDen] = useState('all');
   const t = LEAD_TABS.find(x => x.value === tab) || LEAD_TABS[0];
   const list = data.leads.filter(t.f).filter(l => seg === 'all' || l.segment === seg)
     .filter(l => !q || ((l.org || '') + ' ' + (l.signal || '')).toLowerCase().includes(q.toLowerCase()))
-    .sort((a, b) => (b.score || 0) - (a.score || 0) || ((a.added || '') < (b.added || '') ? 1 : -1));
+    .filter(l => den === 'all' || (den === 'kat' ? isCatholic(l) : !isCatholic(l)))
+    .sort((a, b) => (isCatholic(b) - isCatholic(a)) || (b.score || 0) - (a.score || 0) || ((a.added || '') < (b.added || '') ? 1 : -1));
   return (
     <div className="space-y-6">
       <h2 className="text-[32px] font-medium leading-tight">Leady <span className="text-fg3">{data.leads.length}</span></h2>
@@ -774,6 +780,11 @@ function Leads({ data, tab, setTab, openLead }) {
             <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg3"><Icon name="search" /></span>
             <Input placeholder="Szukaj" value={q} onChange={e => setQ(e.target.value)} className="pl-9" />
           </div>
+          <Select value={den} onChange={e => setDen(e.target.value)} className="w-52 shrink-0">
+            <option value="all">Wszystkie</option>
+            <option value="kat">Katolickie</option>
+            <option value="inne">Inne chrześcijańskie</option>
+          </Select>
           <Select value={seg} onChange={e => setSeg(e.target.value)} className="w-52 shrink-0">
             <option value="all">Wszystkie segmenty</option>
             {Object.entries(SEG).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
@@ -794,7 +805,7 @@ function Leads({ data, tab, setTab, openLead }) {
               {list.length === 0 && <tr><td colSpan="6" className="h-24 text-center text-fg3">{data.leads.length ? 'Brak leadów w tym widoku' : 'Brak leadów. Kliknij Nowi klienci, potem Sprawdź teraz'}</td></tr>}
               {list.map(l => { const p = leadProject(l); return (
                 <tr key={l.id} onClick={() => openLead(l.id)} className="cursor-pointer border-b border-fg/[0.04] transition-colors duration-150 last:border-0 hover:bg-fg/[0.03]">
-                  <td className="max-w-[380px] px-5 py-3"><div className="truncate text-fg">{l.org}</div><div className="truncate text-[0.9375rem] text-fg3">{l.signal}</div><div className="mt-2 flex items-center gap-4 sm:hidden"><Score score={l.score} /><Status s={l.status} /></div></td>
+                  <td className="max-w-[380px] px-5 py-3"><div className="flex min-w-0 items-center gap-2">{isCatholic(l) && <span className="shrink-0 rounded-md bg-accent/15 px-2 py-0.5 text-[0.8125rem] text-accent">Katolickie</span>}<span className="truncate text-fg">{l.org}</span></div><div className="truncate text-[0.9375rem] text-fg3">{l.signal}</div><div className="mt-2 flex items-center gap-4 sm:hidden"><Score score={l.score} /><Status s={l.status} /></div></td>
                   <td className="hidden whitespace-nowrap px-3 text-[0.9375rem] text-fg2 md:table-cell">{SEG[l.segment] || l.segment} <span className="ml-1 font-mono text-xs text-fg3">{l.lang}</span></td>
                   <td className="hidden px-3 sm:table-cell"><Score score={l.score} /></td>
                   <td className="hidden max-w-[220px] truncate px-3 text-[0.9375rem] text-fg2 lg:table-cell">{p ? p.title : <span className="text-fg3">–</span>}</td>
@@ -836,7 +847,7 @@ function LeadSheet({ lead, patchLead, close, goMessage }) {
   return (
     <Sheet open={!!lead} onClose={close}>
       <div className="space-y-3 p-6 pr-12">
-        <div className="flex flex-wrap items-center gap-4"><Status s={lead.status} /><Score score={lead.score} /><span className="text-[0.9375rem] text-fg3">{SEG[lead.segment] || lead.segment}</span></div>
+        <div className="flex flex-wrap items-center gap-4"><Status s={lead.status} /><Score score={lead.score} /><span className="text-[0.9375rem] text-fg3">{SEG[lead.segment] || lead.segment}</span>{isCatholic(lead) && <span className="rounded-md bg-accent/15 px-2 py-0.5 text-[0.8125rem] text-accent">Katolickie</span>}</div>
         <h2 className="text-xl font-medium leading-snug">{lead.org}</h2>
         <p className="font-mono text-xs text-fg3">{lead.country} · {lead.lang} · dodano {fmt(lead.added)}</p>
         <div className="rounded-lg border border-fg/[0.08] bg-raised px-4 py-3 text-base text-fg">{leadSummary(lead)}</div>
@@ -862,6 +873,14 @@ function LeadSheet({ lead, patchLead, close, goMessage }) {
         <Row k="Sygnał">{lead.signal}</Row>
         {lead.source && <Row k="Źródło"><a href={lead.source} target="_blank" rel="noopener" className="inline-flex items-center gap-1 break-all text-fg underline decoration-fg/30 underline-offset-4 hover:decoration-fg">{lead.source.replace(/^https?:\/\//, '')}<Icon name="external" className="h-3.5 w-3.5 text-fg3" /></a></Row>}
         <Row k="Kontakt">{lead.contact || '[do sprawdzenia]'}<div className="text-[0.9375rem] text-fg3">ogólny kontakt organizacji</div></Row>
+        <Row k="Wyznanie">
+          <div className="flex flex-wrap gap-2">
+            {[['katolickie', 'Katolickie'], ['inne', 'Inne chrześcijańskie']].map(([v, label]) => (
+              <Button key={v} size="sm" variant={(isCatholic(lead) ? 'katolickie' : 'inne') === v ? 'default' : 'secondary'} onClick={() => set({ denom: v }, 'Zapisano: ' + label)}>{label}</Button>
+            ))}
+          </div>
+          <div className="mt-1 text-[0.9375rem] text-fg3">{lead.denom ? 'Ustawione ręcznie.' : 'Rozpoznane automatycznie po słowach. Kliknij, jeśli się pomyliło.'}</div>
+        </Row>
         <Row k="LinkedIn">
           <div className="flex flex-wrap gap-2">
             <Button size="sm" variant="secondary" onClick={() => window.open('https://www.linkedin.com/search/results/companies/?keywords=' + encodeURIComponent(lead.org), '_blank', 'noopener')}><Icon name="external" />Organizacja</Button>
