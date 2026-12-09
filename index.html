@@ -217,7 +217,7 @@ const STATUS = {
   zlecenie: { label: 'Zlecenie', dot: 'bg-pos', text: 'text-pos' }, brak_odpowiedzi: { label: 'Brak odpowiedzi', dot: 'bg-fg3/50' },
   odrzucony: { label: 'Odrzucony', dot: 'bg-neg/70' },
 };
-const REJECT = ['Za późno: wydarzenie za mniej niż 4 tygodnie', 'Za mały budżet: tylko lokalny zasięg', 'Mają już stałego animatora lub studio', 'Brak ogólnego kontaktu do organizacji', 'Nie pasuje do mojej niszy'];
+const REJECT = ['Za późno: wydarzenie za mniej niż 4 tygodnie', 'Za mały budżet: tylko lokalny zasięg', 'Mają już stałego animatora lub studio', 'Brak ogólnego kontaktu do organizacji', 'Nie pasuje do mojej niszy', 'Artykuł lub wydarzenie, które już się odbyło', 'Konkurencja: firma robiąca grafikę lub wideo'];
 const Status = ({ s }) => { const m = STATUS[s] || STATUS.nowy; return (
   <span className={cn('inline-flex items-center gap-2 whitespace-nowrap text-[0.9375rem]', m.text || 'text-fg2')}><span className={cn('h-1.5 w-1.5 rounded-full', m.dot)} />{m.label}</span>); };
 const Score = ({ score }) => score
@@ -241,7 +241,7 @@ function applyOp(d, op) {
   if (op.type === 'lead') return { ...d, leads: d.leads.map(l => l.id === op.id ? { ...l, ...op.patch } : l) };
   if (op.type === 'session') return { ...d, sessions: [...d.sessions, op.entry] };
   if (op.type === 'settings') return { ...d, settings: { ...d.settings, ...op.patch } };
-  if (op.type === 'patchLeads') return { ...d, leads: d.leads.map(l => op.patches[l.id] && l.status === 'nowy' ? { ...l, ...op.patches[l.id] } : l) };
+  if (op.type === 'patchLeads') return { ...d, leads: d.leads.map(l => op.patches[l.id] && (l.status === 'nowy' || (op.rescore && l.status === 'oceniony')) ? { ...l, ...op.patches[l.id] } : l) };
   if (op.type === 'addDrafts') return { ...d, leads: d.leads.map(l => op.drafts[l.id] && !l.draft ? { ...l, draft: op.drafts[l.id] } : l) };
   if (op.type === 'addLeads') {
     const doms = new Set(d.leads.map(l => l.website)), ids = new Set(d.leads.map(l => l.id));
@@ -329,16 +329,31 @@ const contactLinkOf = (links, dom) => (links || []).find(l => domainOf(l) === do
 // Ocena według reguł z kryteria.md: 4 warunki (sygnał, budżet, pasujący projekt, ogólny kontakt). 3 = wszystkie, 2 = dwa lub trzy, 1 = mniej.
 const MONTHS_RE = { stycznia: 1, lutego: 2, marca: 3, kwietnia: 4, maja: 5, czerwca: 6, lipca: 7, sierpnia: 8, września: 9, wrzesnia: 9, października: 10, pazdziernika: 10, listopada: 11, grudnia: 12,
   january: 1, february: 2, march: 3, april: 4, may: 5, june: 6, july: 7, august: 8, september: 9, october: 10, november: 11, december: 12 };
-function futureDates(text) {
+// Wszystkie daty z tekstu w kolejności (dni od dziś: ujemne = przeszłość), z ostatnich i najbliższych ok. 13 miesięcy.
+function allDates(text) {
   const out = [], now = new Date(); now.setHours(0, 0, 0, 0);
-  const push = (y, m, d) => { const x = new Date(+y, +m - 1, +d); if (!isNaN(x) && x.getMonth() === +m - 1) { const days = Math.round((x - now) / 86400000); if (days >= 0 && days <= 400) out.push({ x, days }); } };
+  const push = (y, m, d, at) => { const x = new Date(+y, +m - 1, +d); if (!isNaN(x) && x.getMonth() === +m - 1) { const days = Math.round((x - now) / 86400000); if (days >= -400 && days <= 400) out.push({ x, days, at }); } };
   const s = (text || '').toLowerCase();
-  for (const m of s.matchAll(/\b(\d{1,2})[./](\d{1,2})[./](20\d{2})\b/g)) push(m[3], m[2], m[1]);
-  for (const m of s.matchAll(/\b(20\d{2})-(\d{2})-(\d{2})\b/g)) push(m[1], m[2], m[3]);
+  for (const m of s.matchAll(/\b(\d{1,2})[./](\d{1,2})[./](20\d{2})\b/g)) push(m[3], m[2], m[1], m.index);
+  for (const m of s.matchAll(/\b(20\d{2})-(\d{2})-(\d{2})\b/g)) push(m[1], m[2], m[3], m.index);
   const names = Object.keys(MONTHS_RE).join('|');
-  for (const m of s.matchAll(new RegExp('\\b(\\d{1,2})(?:\\s*[-–]\\s*\\d{1,2})?\\.?\\s+(' + names + ')\\s+(20\\d{2})', 'g'))) push(m[3], MONTHS_RE[m[2]], m[1]);
-  for (const m of s.matchAll(new RegExp('\\b(' + names + ')\\s+(\\d{1,2})(?:\\s*[-–]\\s*\\d{1,2})?,?\\s+(20\\d{2})', 'g'))) push(m[3], MONTHS_RE[m[1]], m[2]);
-  return out;
+  for (const m of s.matchAll(new RegExp('\\b(\\d{1,2})(?:\\s*[-–]\\s*\\d{1,2})?\\.?\\s+(' + names + ')\\s*,?\\s+(20\\d{2})', 'g'))) push(m[3], MONTHS_RE[m[2]], m[1], m.index);
+  for (const m of s.matchAll(new RegExp('\\b(' + names + ')\\s+(\\d{1,2})(?:\\s*[-–]\\s*\\d{1,2})?,?\\s+(20\\d{2})', 'g'))) push(m[3], MONTHS_RE[m[1]], m[2], m.index);
+  return out.sort((a, b) => a.at - b.at);
+}
+const futureDates = text => allDates(text).filter(d => d.days >= 0);
+// Treść bez menu, stopki i list linków: liczą się tylko zdania artykułu.
+function mainText(md) {
+  return (md || '').split('\n').filter(line => {
+    const raw = line.trim(); if (!raw) return false;
+    if (/^!\[/.test(raw)) return false;
+    const links = (raw.match(/\]\(/g) || []).length;
+    const plain = raw.replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/[#*_>|`-]/g, ' ').replace(/\s+/g, ' ').trim();
+    if (links >= 2 && plain.length < 160) return false;
+    if (links === 1 && plain.length < 60) return false;
+    if (plain.length < 40 && plain === plain.toUpperCase() && /[A-ZĄĆĘŁŃÓŚŹŻ]/.test(plain)) return false;
+    return plain.length >= 25;
+  }).join('\n').replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1');
 }
 const SIGNAL_RE = /jubileusz|rocznic|lecie\b|zapisy|zapisz się|rejestracj|registration|register|festiwal|festival|koncert|concert|konferencj|conference|rekolekcj|retreat|wystaw|exhibition|premier|launch|nowa seria|new series|kampani|campaign|zbiórk|dni otwarte|open day|rekrutacj|rebranding|nowe logo|ŚDM|światowe dni młodzieży|world youth day|pielgrzymk/i;
 const BUDGET_RE = /bilet|tickets?\b|sponsor|partnerzy|partners\b|patronat|patron medialny|arena|stadion|stadium|amfiteatr|hala |konferencj|conference|ogólnopolsk|międzynarodow|international|national|telewizj|transmisj|livestream/i;
@@ -359,10 +374,17 @@ const wordAt = (text, re) => { const m = re.exec(text || ''); if (!m) return '';
 function scoreLead(lead, page) {
   // Najpierw tytuł i opis (tam jest sygnał), dopiero potem cała strona (tam bywa menu i stopka).
   const head = [lead.signal, page.title].join(' \n ');
-  const text = [head, page.markdown].join(' \n ');
+  const body = mainText(page.markdown).slice(0, 6000);
+  const text = [head, body].join(' \n ');
   const name = lead.org + ' ' + (page.siteName || '');
   const portal = (PORTAL_RE.test(name) || /\/(news|aktualnosci|wiadomosci|artykul)/i.test(lead.source)) && !OWN_ORG.test(name);
-  const dates = futureDates(page.markdown + ' ' + lead.signal);
+  // Daty z całej strony (z tekstem linków, bez adresów), bo data artykułu często stoi w linijce z linkami.
+  const ordered = allDates(head + '\n' + (page.markdown || '').replace(/!\[[^\]]*\]\([^)]*\)/g, ' ').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1 ').slice(0, 20000));
+  const dates = ordered.filter(d => d.days >= 0);
+  // Relacja z przeszłości: pierwsza data w artykule jest sprzed ponad 2 tygodni i nie ma żadnej przyszłej daty.
+  // (Strona z listą wielu datowanych wpisów, np. aktualności w bocznym pasku, to nie relacja.)
+  const pastDays = new Set(ordered.filter(d => d.days < 0).map(d => d.days));
+  const pastReport = ordered.length > 0 && ordered[0].days < -14 && dates.length === 0 && pastDays.size <= 2;
   const far = dates.filter(d => d.days >= 28).sort((a, b) => b.days - a.days)[0];
   const near = dates.length > 0 && !far;
   const sig = wordAt(head, SIGNAL_RE) || wordAt(text, SIGNAL_RE);
@@ -382,15 +404,35 @@ function scoreLead(lead, page) {
   const li = /linkedin\.com\/company\//i.test(lead.source || '');
   if (portal && !li) { score = 1; notes.push('Sprawdź organizatora: źródło to artykuł lub portal, nie strona organizacji.'); }
   if (!FAITH_RE.test(text) && !FAITH_RE.test(name)) { score = 1; notes.push('Na stronie nie ma słów związanych z wiarą: sprawdź, czy to organizacja z niszy.'); }
-  if (COMPETITOR_RE.test(head + ' ' + (page.markdown || '').slice(0, 3000))) { score = 1; notes.push('Możliwy konkurent: firma, która sama robi grafikę, wideo lub animację.'); }
+  if (pastReport && !li) { score = 1; notes.push(`Relacja z wydarzenia, które już się odbyło (${ordered[0].x.toLocaleDateString('pl-PL')}).`); }
+  if (COMPETITOR_RE.test(head + ' ' + body.slice(0, 3000))) { score = 1; notes.push('Możliwy konkurent: firma, która sama robi grafikę, wideo lub animację.'); }
   if (li) { score = Math.min(score, 2); notes.push('LinkedIn: profil organizacji, bez świeżego sygnału. Napisz przez profil albo znajdź ogólny kontakt na ich stronie.'); }
   if (near) notes.push('Termin może być za blisko (mniej niż 4 tygodnie), sprawdź w źródle.');
   return {
     score, status: 'oceniony', reason: 'Ocena automatyczna: ' + why.join(', ') + '.',
     projectId: proj ? proj.id : null, projectTitle: proj ? proj.title : '', projectType: proj ? proj.type : '',
     projectUrl: proj ? (lead.lang === 'EN' ? proj.en : proj.pl) : '',
-    notes: [lead.notes, ...notes].filter(Boolean).join(' '),
+    notes: [baseNotes(lead.notes), ...notes].filter(Boolean).join(' '),
   };
+}
+// Notatki bez poprzednich uwag automatu (żeby ponowna ocena ich nie dublowała).
+const AUTO_NOTES = [/Sprawdź organizatora: źródło to artykuł lub portal, nie strona organizacji\./g, /Na stronie nie ma słów związanych z wiarą: sprawdź, czy to organizacja z niszy\./g,
+  /Możliwy konkurent: firma, która sama robi grafikę, wideo lub animację\./g, /LinkedIn: profil organizacji, bez świeżego sygnału\. Napisz przez profil albo znajdź ogólny kontakt na ich stronie\./g,
+  /Termin może być za blisko \(mniej niż 4 tygodnie\), sprawdź w źródle\./g, /Relacja z wydarzenia, które już się odbyło \([^)]*\)\./g];
+const baseNotes = n => AUTO_NOTES.reduce((s, re) => s.replace(re, ''), n || '').replace(/\s+/g, ' ').trim();
+// Jedno zdanie po ludzku na górę karty leada.
+function leadSummary(l) {
+  const n = l.notes || '';
+  if (/Relacja z wydarzenia/.test(n)) return 'Relacja z wydarzenia, które już się odbyło. Raczej odrzuć.';
+  if (/Możliwy konkurent/.test(n)) return 'To raczej konkurencja (firma robiąca grafikę lub wideo). Raczej odrzuć.';
+  if (/Na stronie nie ma słów/.test(n)) return 'Organizacja chyba spoza Twojej niszy. Sprawdź źródło, zanim zatwierdzisz.';
+  if (/Sprawdź organizatora/.test(n)) return 'Źródło to artykuł z portalu, a nie strona organizacji. Sprawdź, kto organizuje wydarzenie.';
+  if (/LinkedIn: profil/.test(n)) return 'Profil organizacji z LinkedIn, bez konkretnej okazji. Napisz, jeśli pasuje do Twojej oferty.';
+  if (/Termin może być/.test(n)) return 'Termin może być za blisko. Sprawdź datę w źródle.';
+  if (l.score === 3) return 'Mocny lead: jest okazja, oznaki budżetu i kontakt. Sprawdź źródło i zatwierdź.';
+  if (l.score === 2) return 'Średni lead. Sprawdź źródło, zanim zatwierdzisz.';
+  if (l.score === 1) return 'Słaby lead. Raczej odrzuć.';
+  return 'Lead czeka na ocenę.';
 }
 
 // Szablony wiadomości (zaakceptowane 25.11.2026). Pomysł i „dlaczego” zależą od dobranego projektu.
@@ -448,14 +490,25 @@ function addExample(body, p, en) {
   pars.splice(at, 0, exampleSentence(p, en, links.length > 0)); return pars.join('\n\n');
 }
 
+// Ponowna ocena nie rusza szkicu ani projektu, jeśli szkic już jest (mógł go poprawić użytkownik).
+const keepWritten = (l, s) => l.draft ? { score: s.score, reason: s.reason, notes: s.notes, status: s.status } : { ...s, draft: makeDraft({ ...l, ...s }) };
+
 // Oceń leady bez oceny: pobiera stronę źródła (1 kredyt na lead).
 async function scoreExisting(key, leads, say) {
   const todo = leads.filter(l => l.status === 'nowy' && l.source).slice(0, FC_LIMIT.scrapes);
+  return scoreList(key, todo, say);
+}
+async function rescoreExisting(key, leads, say) {
+  const todo = leads.filter(l => (l.status === 'oceniony' || l.status === 'nowy') && l.source);
+  return scoreList(key, todo, say);
+}
+async function scoreList(key, todo, say) {
   const patches = {}; let credits = 0;
   for (const l of todo) {
     say(`Oceniam: ${l.org}`);
+    if (/linkedin\.com/i.test(l.source)) { const s = scoreLead(l, { markdown: l.signal || '', title: l.org, siteName: l.org }); patches[l.id] = keepWritten(l, s); continue; }
     try { const j = await fc(key, 'scrape', { url: l.source, formats: ['markdown'], onlyMainContent: false }); credits += j.creditsUsed || 1; const d = j.data || {}; const m = d.metadata || {};
-      const s = scoreLead(l, { markdown: d.markdown || '', title: m.title || '', siteName: m.ogSiteName || '' }); patches[l.id] = l.draft ? s : { ...s, draft: makeDraft({ ...l, ...s }) }; }
+      const s = scoreLead(l, { markdown: d.markdown || '', title: m.title || '', siteName: m.ogSiteName || '' }); patches[l.id] = keepWritten(l, s); }
     catch (e) { credits += 1; if (e.status === 401 || e.status === 402) throw e; say(`Nie udało się odczytać: ${l.website}`); }
   }
   return { patches, credits, count: Object.keys(patches).length };
@@ -786,6 +839,23 @@ function LeadSheet({ lead, patchLead, close, goMessage }) {
         <div className="flex flex-wrap items-center gap-4"><Status s={lead.status} /><Score score={lead.score} /><span className="text-[0.9375rem] text-fg3">{SEG[lead.segment] || lead.segment}</span></div>
         <h2 className="text-xl font-medium leading-snug">{lead.org}</h2>
         <p className="font-mono text-xs text-fg3">{lead.country} · {lead.lang} · dodano {fmt(lead.added)}</p>
+        <div className="rounded-lg border border-fg/[0.08] bg-raised px-4 py-3 text-base text-fg">{leadSummary(lead)}</div>
+        {rejecting && (
+          <div className="space-y-3 rounded-lg border border-fg/[0.08] p-4">
+            <Label>Powód odrzucenia</Label>
+            <Select value={reason} onChange={e => setReason(e.target.value)} className="w-full">{REJECT.map(r => <option key={r}>{r}</option>)}</Select>
+            <div className="flex gap-2">
+              <Button variant="secondary" className="text-neg" onClick={() => { set({ status: 'odrzucony', rejectReason: reason }, 'Lead odrzucony'); setRejecting(false); }}>Odrzuć</Button>
+              <Button variant="ghost" onClick={() => setRejecting(false)}>Anuluj</Button>
+            </div>
+          </div>
+        )}
+        {lead.status === 'oceniony' && !rejecting && (
+          <div className="flex flex-wrap gap-2">
+            <Button onClick={() => set({ status: 'do_wyslania' }, 'Zatwierdzono do wysłania')}><Icon name="check" />Zatwierdź do wysłania</Button>
+            <Button variant="danger" onClick={() => setRejecting(true)}>Odrzuć</Button>
+          </div>
+        )}
       </div>
       <Hair />
       <div className="space-y-4 p-6">
@@ -819,14 +889,7 @@ function LeadSheet({ lead, patchLead, close, goMessage }) {
       </div>
       <div className="mt-auto border-t border-fg/[0.06] p-6">
         {rejecting ? (
-          <div className="space-y-3">
-            <Label>Powód odrzucenia</Label>
-            <Select value={reason} onChange={e => setReason(e.target.value)} className="w-full">{REJECT.map(r => <option key={r}>{r}</option>)}</Select>
-            <div className="flex gap-2">
-              <Button variant="secondary" className="text-neg" onClick={() => { set({ status: 'odrzucony', rejectReason: reason }, 'Lead odrzucony'); setRejecting(false); }}>Odrzuć</Button>
-              <Button variant="ghost" onClick={() => setRejecting(false)}>Anuluj</Button>
-            </div>
-          </div>
+          <p className="text-[0.9375rem] text-fg3">Wybierz powód odrzucenia na górze karty.</p>
         ) : (
           <div className="flex flex-wrap gap-2">
             {lead.status === 'oceniony' && <Button onClick={() => set({ status: 'do_wyslania' }, 'Zatwierdzono do wysłania')}><Icon name="check" />Zatwierdź do wysłania</Button>}
@@ -1159,7 +1222,7 @@ function NotifySetting() {
 }
 
 /* ============ Okno: jak szukać nowych klientów ============ */
-function SearchInfo({ open, onClose, lastSearch, search, start, scoreNow, draftsNow, undrafted, unscored, hasKey, goSettings }) {
+function SearchInfo({ open, onClose, lastSearch, search, start, scoreNow, rescoreNow, toRescore, draftsNow, undrafted, unscored, hasKey, goSettings }) {
   const r = search.result;
   return (
     <Dialog open={open} onClose={onClose}>
@@ -1185,6 +1248,7 @@ function SearchInfo({ open, onClose, lastSearch, search, start, scoreNow, drafts
       <div className="mt-5 flex flex-wrap justify-end gap-2">
         {!hasKey ? <Button onClick={() => { onClose(); goSettings(); }}>Przejdź do Ustawień</Button>
           : <>
+            {toRescore > 0 && <Button variant="secondary" disabled={search.running} onClick={rescoreNow}>Oceń ponownie ({toRescore})</Button>}
             {undrafted > 0 && <Button variant="secondary" disabled={search.running} onClick={draftsNow}>Napisz szkice ({undrafted})</Button>}
             {unscored > 0 && <Button variant="secondary" disabled={search.running} onClick={scoreNow}>Oceń bez oceny ({Math.min(unscored, FC_LIMIT.scrapes)})</Button>}
             <Button disabled={search.running} onClick={start}><Icon name="search" />{search.running ? 'Pracuję…' : 'Sprawdź teraz'}</Button>
@@ -1316,6 +1380,17 @@ function App() {
     try {
       const res = await scoreExisting(key, data.leads, say);
       if (res.count) await commit({ type: 'patchLeads', patches: res.patches });
+      say('Gotowe');
+      setSearch({ running: false, log: [...log], result: { leads: [], credits: res.credits, scored: res.count } });
+    } catch (e) { setSearch({ running: false, log: [...log], result: { error: fcError(e), leads: [], credits: 0 } }); }
+  };
+  const rescoreNow = async () => {
+    const key = getStore(FC_KEY); if (!key || search.running) return;
+    const log = []; const say = m => { log.push(m); setSearch(s => ({ ...s, log: [...log] })); };
+    setSearch({ running: true, log: [], result: null });
+    try {
+      const res = await rescoreExisting(key, data.leads, say);
+      if (res.count) await commit({ type: 'patchLeads', patches: res.patches, rescore: true });
       say('Gotowe');
       setSearch({ running: false, log: [...log], result: { leads: [], credits: res.credits, scored: res.count } });
     } catch (e) { setSearch({ running: false, log: [...log], result: { error: fcError(e), leads: [], credits: 0 } }); }
@@ -1471,7 +1546,7 @@ function App() {
         </div>
       )}
       <LeadSheet lead={lead} patchLead={patchLead} close={() => setOpenId(null)} goMessage={id => { setOpenId(null); setPage('wiadomosci'); setMsgTab('szkice'); setMsgSel(id); }} />
-      <SearchInfo open={searchOpen} onClose={() => setSearchOpen(false)} lastSearch={data.lastSearch} search={search} start={startSearch} scoreNow={scoreNow} draftsNow={draftsNow} undrafted={data.leads.filter(l => ['oceniony', 'do_wyslania'].includes(l.status) && !l.draft).length} unscored={data.leads.filter(l => l.status === 'nowy').length} hasKey={!!fcKey} goSettings={() => go('ustawienia')} />
+      <SearchInfo open={searchOpen} onClose={() => setSearchOpen(false)} lastSearch={data.lastSearch} search={search} start={startSearch} scoreNow={scoreNow} rescoreNow={rescoreNow} toRescore={data.leads.filter(l => l.status === 'oceniony' && l.source).length} draftsNow={draftsNow} undrafted={data.leads.filter(l => ['oceniony', 'do_wyslania'].includes(l.status) && !l.draft).length} unscored={data.leads.filter(l => l.status === 'nowy').length} hasKey={!!fcKey} goSettings={() => go('ustawienia')} />
       <Toaster />
     </div>
   );
