@@ -316,7 +316,11 @@ async function fc(key, path, body) {
 const fcError = e => e && e.status === 401 ? 'Klucz Firecrawl jest nieprawidłowy' : e && e.status === 402 ? 'Brak kredytów Firecrawl w tym miesiącu' : e && e.status === 429 ? 'Za dużo zapytań naraz, spróbuj za chwilę' : 'Brak połączenia z Firecrawl';
 const domainOf = u => { try { return new URL(u).hostname.replace(/^www\./, '').toLowerCase(); } catch (e) { return ''; } };
 // Serwisy, z których nie da się potwierdzić organizacji ani kontaktu (posty, przekierowania, sprzedaż biletów).
-const SKIP_HOSTS = /(^|\.)(google\.[a-z.]+|facebook\.com|instagram\.com|youtube\.com|youtu\.be|tiktok\.com|x\.com|twitter\.com|linkedin\.com|eventbrite\.[a-z.]+|wikipedia\.org)$/i;
+const SKIP_HOSTS = /(^|\.)(google\.[a-z.]+|facebook\.com|instagram\.com|youtube\.com|youtu\.be|tiktok\.com|x\.com|twitter\.com|eventbrite\.[a-z.]+|wikipedia\.org|reddit\.com|pinterest\.[a-z.]+|quora\.com|imdb\.com|spotify\.com|apple\.com|amazon\.[a-z.]+|ebay\.[a-z.]+|allegro\.pl|tripadvisor\.[a-z.]+|yelp\.com|ticketmaster\.[a-z.]+|eventim\.[a-z.]+|livenation\.com|universalorlando\.com|universalstudios\.com|disney[a-z]*\.com|seaworld\.com|fox[0-9]*[a-z]*\.com|cnn\.com|nbcnews\.com|abcnews\.go\.com|cbsnews\.com|bbc\.co\.uk|bbc\.com|nytimes\.com|usatoday\.com|tvn24\.pl|onet\.pl|wp\.pl|interia\.pl|gazeta\.pl|wyborcza\.pl|rmf24\.pl|polsatnews\.pl|o2\.pl)$/i;
+// LinkedIn: tylko profile organizacji (/company/), nigdy profile osób ani posty. Strony LinkedIn nie są pobierane.
+const isLinkedIn = dom => /(^|\.)linkedin\.com$/i.test(dom);
+const liCompany = url => { const m = (url || '').match(/linkedin\.com\/company\/([^/?#]+)/i); return m ? m[1].toLowerCase() : ''; };
+const normName = s => (s || '').toLowerCase().replace(/\(.*?\)/g, '').replace(/[^a-ząćęłńóśźż0-9]+/g, '');
 // Tylko ogólne adresy organizacji, nigdy prywatne adresy osób.
 const GENERAL_MAIL = /^(info|kontakt|contact|contacts|biuro|office|sekretariat|secretariat|hello|media|press|prasa|redakcja|kuria|parafia|recepcja|zapisy|rejestracja|registration|events?|team|poczta|administracja|fundacja|festiwal|festival|church|ministry|mission|misje|szkola|school|muzeum|museum|wydawnictwo|marketing|promocja)@/i;
 const generalEmail = text => ((text || '').match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi) || []).map(x => x.toLowerCase()).find(x => GENERAL_MAIL.test(x)) || '';
@@ -346,6 +350,10 @@ const PROJECT_RULES = [
 ];
 const OWN_ORG = /diecezj|archidiecezj|kuria|parafi|zakon|zgromadzeni|sanktuari|klasztor|wspólnot|fundacj|muzeum|museum/i;
 const PORTAL_RE = /portal|news|gazeta|tygodnik|magazyn|magazine|serwis|wiadomości|wiadomosci|telewizj|radio|\btv\b/i;
+// Nisza: na stronie musi być choć jedno słowo związane z wiarą.
+const FAITH_RE = /chrześcija|chrzescija|katolic|ewangeli|kości|kosciol|parafi|diecez|zakon|zgromadzen|uwielbien|rekolekc|ŚDM|światowe dni młodzieży|pielgrzym|biblij|biblia|jezus|chrystus|maryj|sanktuari|wiar[aąy]|christian|church|ministr|gospel|bible|jesus|christ|faith|worship|catholic|evangel|diocese|parish|mission|youth day/i;
+// Konkurencja: firmy, które same robią grafikę, wideo lub animację.
+const COMPETITOR_RE = /design team|graphics and videos|videos? for churches|church media (agency|team|squad)|video production (company|services|for)|production company|creative agency|media agency|we (create|make|produce) (videos|animations|films)|motion design|monthly subscription|agencja (reklamowa|kreatywna|marketingowa)|studio (animacji|filmowe|graficzne)|produkcja (wideo|filmów|filmow)|tworzymy (filmy|animacje)/i;
 // Całe słowo zamiast urwanego rdzenia, np. „pielgrzymka” zamiast „pielgrzymk”.
 const wordAt = (text, re) => { const m = re.exec(text || ''); if (!m) return ''; const rest = text.slice(m.index + m[0].length).match(/^[a-ząćęłńóśźżA-ZĄĆĘŁŃÓŚŹŻ]*/)[0]; return (m[0] + rest).trim(); };
 function scoreLead(lead, page) {
@@ -371,7 +379,11 @@ function scoreLead(lead, page) {
   why.push(budget ? `oznaka budżetu: „${budget.trim()}”` : 'brak oznak budżetu');
   why.push(/@/.test(lead.contact) ? 'ogólny e-mail' : contactOk ? 'formularz lub strona kontaktu' : 'brak ogólnego kontaktu');
   const notes = [];
-  if (portal) { score = 1; notes.push('Sprawdź organizatora: źródło to artykuł lub portal, nie strona organizacji.'); }
+  const li = /linkedin\.com\/company\//i.test(lead.source || '');
+  if (portal && !li) { score = 1; notes.push('Sprawdź organizatora: źródło to artykuł lub portal, nie strona organizacji.'); }
+  if (!FAITH_RE.test(text) && !FAITH_RE.test(name)) { score = 1; notes.push('Na stronie nie ma słów związanych z wiarą: sprawdź, czy to organizacja z niszy.'); }
+  if (COMPETITOR_RE.test(head + ' ' + (page.markdown || '').slice(0, 3000))) { score = 1; notes.push('Możliwy konkurent: firma, która sama robi grafikę, wideo lub animację.'); }
+  if (li) { score = Math.min(score, 2); notes.push('LinkedIn: profil organizacji, bez świeżego sygnału. Napisz przez profil albo znajdź ogólny kontakt na ich stronie.'); }
   if (near) notes.push('Termin może być za blisko (mniej niż 4 tygodnie), sprawdź w źródle.');
   return {
     score, status: 'oceniony', reason: 'Ocena automatyczna: ' + why.join(', ') + '.',
@@ -410,6 +422,10 @@ function makeDraft(l) {
   const link = t ? (en
     ? `I made a similar piece for "${proj.title}": ${proj.en}. ${t.en[1]}\n\n`
     : `Podobną realizację zrobiłem przy projekcie „${proj.title}”: ${proj.pl}. ${t.pl[1]}\n\n`) : '';
+  const li = /linkedin\.com\/company\//i.test(l.source || '');
+  if (li) return en
+    ? { subject: `An animation idea for ${cut(l.org, 60)}`, body: `Hello,\n\nI came across your organization's profile on LinkedIn.\n\n${idea}\n\n${link}Would you be open to a short proposal?\n\n[Twój podpis]` }
+    : { subject: `Pomysł na animację dla ${cut(l.org, 60)}`, body: `Dzień dobry,\n\ntrafiłem na profil Państwa organizacji na LinkedIn.\n\n${idea}\n\n${link}Czy mogę przesłać krótką propozycję?\n\n[Twój podpis]` };
   return en
     ? { subject: `An animation idea for ${title}`, body: `Hello,\n\nI'm writing about the news on your website: "${title}".\n\n${idea}\n\n${link}Would you be open to a short proposal?\n\n[Twój podpis]` }
     : { subject: `Pomysł na animację: ${title}`, body: `Dzień dobry,\n\npiszę w związku z informacją na Państwa stronie: „${title}”.\n\n${idea}\n\n${link}Czy mogę przesłać krótką propozycję?\n\n[Twój podpis]` };
@@ -452,6 +468,7 @@ async function runSearch(key, settings, leads, say) {
   const start = (settings.queryOffset || 0) % queries.length;
   const picked = Array.from({ length: Math.min(FC_LIMIT.searches, queries.length) }, (_, i) => queries[(start + i) % queries.length]);
   const known = new Set(leads.map(l => l.website).filter(Boolean));
+  const knownNames = new Set(leads.map(l => normName(l.org)).filter(Boolean));
   let credits = 0, found = 0; const perQuery = [];
   for (let i = 0; i < picked.length; i++) {
     const q = picked[i]; say(`Szukam (${i + 1}/${picked.length}): ${q.q}`);
@@ -460,7 +477,17 @@ async function runSearch(key, settings, leads, say) {
     const web = Array.isArray(j.data) ? j.data : ((j.data && j.data.web) || []);
     found += web.length;
     const list = [];
-    for (const w of web) { const dom = domainOf(w.url); if (!dom || SKIP_HOSTS.test(dom) || known.has(dom)) continue; known.add(dom); list.push({ q, url: w.url, title: w.title, description: w.description, dom }); }
+    for (const w of web) {
+      const dom = domainOf(w.url); if (!dom || SKIP_HOSTS.test(dom)) continue;
+      if (isLinkedIn(dom)) {
+        const slug = liCompany(w.url); if (!slug) continue;
+        const key = 'linkedin.com/company/' + slug, name = cut((w.title || slug).replace(/\s*[|\-–]\s*LinkedIn.*$/i, ''), 90);
+        if (known.has(key) || knownNames.has(normName(name))) continue;
+        known.add(key); knownNames.add(normName(name));
+        list.push({ q, url: 'https://www.linkedin.com/company/' + slug + '/', title: name, description: w.description, dom: key, li: true }); continue;
+      }
+      if (known.has(dom)) continue; known.add(dom); list.push({ q, url: w.url, title: w.title, description: w.description, dom });
+    }
     perQuery.push(list);
     if (i === 1 && found === 0) { say('Firecrawl nie zwraca wyników. To najpewniej chwilowa awaria po jego stronie, przerywam'); break; }
   }
@@ -468,7 +495,9 @@ async function runSearch(key, settings, leads, say) {
   const cands = []; for (let r = 0; r < 8; r++) perQuery.forEach(l => l[r] && cands.push(l[r]));
   const max = Math.min(settings.perDay || 5, FC_LIMIT.scrapes);
   let scrapes = 0; const pages = [];
-  for (const c of cands.slice(0, Math.min(max, 7))) {
+  const chosen = cands.slice(0, max);
+  const liCands = chosen.filter(c => c.li);
+  for (const c of chosen.filter(c => !c.li).slice(0, 7)) {
     say(`Czytam stronę (${scrapes + 1}): ${c.dom}`);
     try { const j = await fc(key, 'scrape', { url: c.url, formats: ['markdown', 'links'], onlyMainContent: false }); scrapes++; credits += j.creditsUsed || 1; pages.push({ c, d: j.data || {} }); }
     catch (e) { scrapes++; credits += 1; if (e.status === 401 || e.status === 402) throw e; say(`Nie udało się odczytać: ${c.dom}`); }
@@ -484,7 +513,7 @@ async function runSearch(key, settings, leads, say) {
   }
   const day = iso(new Date()).replace(/-/g, '');
   let n = leads.filter(l => (l.id || '').startsWith('L' + day)).length;
-  const out = pages.map(({ c, d, mail, link }) => {
+  const out = pages.filter(({ c, d }) => { const m = d.metadata || {}; const nm = normName(m.ogSiteName || m['og:site_name'] || m.title || c.title); if (nm && knownNames.has(nm)) return false; if (nm) knownNames.add(nm); return true; }).map(({ c, d, mail, link }) => {
     const m = d.metadata || {};
     const lead = {
       id: `L${day}-${String(++n).padStart(2, '0')}`, org: cut(m.ogSiteName || m['og:site_name'] || m.title || c.title || c.dom, 90),
@@ -497,6 +526,17 @@ async function runSearch(key, settings, leads, say) {
     const scored = { ...lead, ...scoreLead(lead, { markdown: d.markdown || '', title: m.title || c.title || '', siteName: m.ogSiteName || '' }) };
     return { ...scored, draft: makeDraft(scored) };
   });
+  // Profile organizacji z LinkedIn: tylko nazwa i opis z wyników wyszukiwania, bez pobierania strony.
+  for (const c of liCands) {
+    const lead = {
+      id: `L${day}-${String(++n).padStart(2, '0')}`, org: c.title, segment: c.q.segment || 'ZAG', country: c.q.country || 'PL',
+      lang: (c.q.country || 'PL') === 'PL' ? 'PL' : 'EN', signal: cut(c.description || 'Profil organizacji na LinkedIn', 220), source: c.url, website: c.dom,
+      contact: c.url, added: iso(new Date()), status: 'nowy', score: null, reason: '', projectId: null, projectTitle: '', projectType: '', projectUrl: '',
+      topic: '', draft: null, sentAt: null, followupAt: null, reply: null, notes: 'Znalezione zapytaniem: ' + c.q.q, rejectReason: '',
+    };
+    const scored = { ...lead, ...scoreLead(lead, { markdown: c.description || '', title: c.title, siteName: c.title }) };
+    out.push({ ...scored, draft: makeDraft(scored) });
+  }
   return { leads: out, credits, searched: perQuery.length, scrapes, offset: (start + picked.length) % queries.length };
 }
 
@@ -752,6 +792,13 @@ function LeadSheet({ lead, patchLead, close, goMessage }) {
         <Row k="Sygnał">{lead.signal}</Row>
         {lead.source && <Row k="Źródło"><a href={lead.source} target="_blank" rel="noopener" className="inline-flex items-center gap-1 break-all text-fg underline decoration-fg/30 underline-offset-4 hover:decoration-fg">{lead.source.replace(/^https?:\/\//, '')}<Icon name="external" className="h-3.5 w-3.5 text-fg3" /></a></Row>}
         <Row k="Kontakt">{lead.contact || '[do sprawdzenia]'}<div className="text-[0.9375rem] text-fg3">ogólny kontakt organizacji</div></Row>
+        <Row k="LinkedIn">
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" variant="secondary" onClick={() => window.open('https://www.linkedin.com/search/results/companies/?keywords=' + encodeURIComponent(lead.org), '_blank', 'noopener')}><Icon name="external" />Organizacja</Button>
+            <Button size="sm" variant="secondary" onClick={() => window.open('https://www.linkedin.com/search/results/people/?keywords=' + encodeURIComponent(lead.org + ' marketing'), '_blank', 'noopener')}><Icon name="external" />Osoby: marketing, media</Button>
+          </div>
+          <div className="mt-1 text-[0.9375rem] text-fg3">Otwiera wyszukiwanie na Twoim koncie LinkedIn. Aplikacja niczego stamtąd nie zapisuje.</div>
+        </Row>
         {lead.score && <Row k="Dlaczego ta ocena">{lead.reason}</Row>}
         {lead.sentAt && <Row k="Wysłano"><span className="font-mono text-[0.9375rem]">{fmt(lead.sentAt)}{lead.followupAt && ' · follow-up ' + fmt(lead.followupAt)}</span></Row>}
         {lead.status === 'odrzucony' && <Row k="Powód">{lead.rejectReason}</Row>}
