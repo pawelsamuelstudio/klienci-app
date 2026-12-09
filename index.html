@@ -356,11 +356,12 @@ function mainText(md) {
   }).join('\n').replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1');
 }
 const SIGNAL_RE = /jubileusz|rocznic|lecie\b|zapisy|zapisz się|rejestracj|registration|register|festiwal|festival|koncert|concert|konferencj|conference|rekolekcj|retreat|wystaw|exhibition|premier|launch|nowa seria|new series|kampani|campaign|zbiórk|dni otwarte|open day|rekrutacj|rebranding|nowe logo|ŚDM|światowe dni młodzieży|world youth day|pielgrzymk/i;
-const BUDGET_RE = /bilet|tickets?\b|sponsor|partnerzy|partners\b|patronat|patron medialny|arena|stadion|stadium|amfiteatr|hala |konferencj|conference|ogólnopolsk|międzynarodow|international|national|telewizj|transmisj|livestream/i;
+const BUDGET_RE = /bilet|tickets?\b|sponsor|partnerzy|partners\b|patronat|patron medialny|arena|stadion|stadium|amfiteatr|hala |registration fee|opłata|wpisowe|ogólnopolsk|międzynarodow|international|national|telewizj|transmisj|livestream/i;
 const PROJECT_RULES = [
   [/jubileusz|rocznic|lecie\b|anniversary|jubilee/i, 6], [/ŚDM|światowe dni młodzieży|world youth day|młodzież|youth/i, 5],
-  [/muzeum|museum|wystaw|exhibition|obraz|ikon|sztuk/i, 7], [/uwielbien|worship|koncert|concert|festiwal|festival/i, 4],
-  [/nowe logo|rebranding|nowa marka|new brand|logo/i, 9], [/seria wideo|video series|podcast|kanał|youtube|czołówk/i, 2],
+  [/muzeum|museum|wystaw|exhibition|sztuka sakraln|sacred art/i, 7], [/uwielbien|worship|koncert|concert|festiwal|festival/i, 4],
+  [/konferencj|conference|kongres|congress|summit|zjazd|forum|gala|rekolekcj|retreat|spotkanie młodych|camp\b|obóz/i, 4],
+  [/nowe logo|new logo|rebranding|rebrand|nowa marka|new brand|nowa identyfikacja|new identity/i, 9], [/seria wideo|video series|podcast|kanał|youtube|czołówk/i, 2],
   [/biblij|bible|ewangeli|gospel|katechez/i, 1], [/zbiórk|kampani|campaign|fundacj|charity|explainer/i, 10], [/płyt|album|teledysk|music video/i, 11],
 ];
 const OWN_ORG = /diecezj|archidiecezj|kuria|parafi|zakon|zgromadzeni|sanktuari|klasztor|wspólnot|fundacj|muzeum|museum/i;
@@ -491,7 +492,9 @@ function addExample(body, p, en) {
 }
 
 // Ponowna ocena nie rusza szkicu ani projektu, jeśli szkic już jest (mógł go poprawić użytkownik).
-const keepWritten = (l, s) => l.draft ? { score: s.score, reason: s.reason, notes: s.notes, status: s.status } : { ...s, draft: makeDraft({ ...l, ...s }) };
+// Wyjątek: szkic z szablonu, którego nikt nie zmieniał, dostaje nowy projekt i nowy szkic.
+const untouchedTemplate = l => !!l.draft && JSON.stringify(l.draft) === JSON.stringify(makeDraft(l));
+const keepWritten = (l, s) => (l.draft && !untouchedTemplate(l)) ? { score: s.score, reason: s.reason, notes: s.notes, status: s.status } : { ...s, draft: makeDraft({ ...l, ...s }) };
 
 // Oceń leady bez oceny: pobiera stronę źródła (1 kredyt na lead).
 async function scoreExisting(key, leads, say) {
