@@ -756,8 +756,11 @@ function Dashboard({ data, go }) {
 }
 
 /* ============ Strona: Leady ============ */
+// Kolejność na liście: najpierw do zrobienia, potem wysłane i zakończone.
+const STAGE = { do_wyslania: 0, oceniony: 1, nowy: 1, odpowiedz: 2, rozmowa: 2, zlecenie: 2, wyslany: 3, brak_odpowiedzi: 3, odrzucony: 4 };
+const stage = l => STAGE[l.status] ?? 1;
 const LEAD_TABS = [
-  { value: 'wszystkie', label: 'Wszystkie', f: l => true },
+  { value: 'wszystkie', label: 'Wszystkie', f: l => l.status !== 'odrzucony' },
   { value: 'przeglad', label: 'Do przejrzenia', f: l => l.status === 'nowy' || l.status === 'oceniony' },
   { value: 'do_wyslania', label: 'Do wysłania', f: l => l.status === 'do_wyslania' },
   { value: 'wyslane', label: 'Wysłane', f: l => l.status === 'wyslany' || l.status === 'brak_odpowiedzi' },
@@ -772,7 +775,7 @@ function Leads({ data, tab, setTab, openLead }) {
   const list = data.leads.filter(t.f).filter(l => seg === 'all' || l.segment === seg)
     .filter(l => !q || ((l.org || '') + ' ' + (l.signal || '')).toLowerCase().includes(q.toLowerCase()))
     .filter(l => den === 'all' || (den === 'kat' ? isCatholic(l) : !isCatholic(l)))
-    .sort((a, b) => (isCatholic(b) - isCatholic(a)) || (b.score || 0) - (a.score || 0) || ((a.added || '') < (b.added || '') ? 1 : -1));
+    .sort((a, b) => (stage(a) - stage(b)) || (isCatholic(b) - isCatholic(a)) || (b.score || 0) - (a.score || 0) || ((a.added || '') < (b.added || '') ? 1 : -1));
   return (
     <div className="space-y-6">
       <h2 className="text-[32px] font-medium leading-tight">Leady <span className="text-fg3">{data.leads.length}</span></h2>
