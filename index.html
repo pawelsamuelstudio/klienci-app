@@ -402,6 +402,8 @@ const OWN_ORG = /diecezj|archidiecezj|kuria|parafi|zakon|zgromadzeni|sanktuari|k
 const PORTAL_RE = /portal|news|gazeta|tygodnik|magazyn|magazine|serwis|wiadomości|wiadomosci|telewizj|radio|\btv\b/i;
 // Nisza: na stronie musi być choć jedno słowo związane z wiarą.
 const FAITH_RE = /chrześcija|chrzescija|katolic|ewangeli|kości|kosciol|parafi|diecez|zakon|zgromadzen|uwielbien|rekolekc|ŚDM|światowe dni młodzieży|pielgrzym|biblij|biblia|jezus|chrystus|maryj|sanktuari|wiar[aąy]|christian|church|ministr|gospel|bible|jesus|christ|faith|worship|catholic|evangel|diocese|parish|mission|youth day/i;
+// Ścisły filtr dla studiów: wyraźny związek z rynkiem chrześcijańskim (bez ogólnych słów jak „mission”, „ministry of…”).
+const CHRISTIAN_WORK_RE = /christian|chrześcija|chrzescija|church|churches|kości[oó]ł|kosciol|parafi|diecez|bible|biblij|biblical|ministries|\bministry\b(?! of)|faith-based|faith based|gospel|jesus|jezus|chrystus|catholic|katolic|evangel|worship|uwielbien|sermon|kazani|parish|diocese/i;
 // Konkurencja: firmy, które same robią grafikę, wideo lub animację.
 const COMPETITOR_RE = /design team|graphics and videos|videos? for churches|church media (agency|team|squad)|video production (company|services|for)|production company|creative agency|media agency|we (create|make|produce) (videos|animations|films)|motion design|monthly subscription|agencja (reklamowa|kreatywna|marketingowa)|studio (animacji|filmowe|graficzne)|produkcja (wideo|filmów|filmow)|tworzymy (filmy|animacje)/i;
 // Całe słowo zamiast urwanego rdzenia, np. „pielgrzymka” zamiast „pielgrzymk”.
@@ -453,7 +455,7 @@ function scoreLead(lead, page) {
   const old = ordered.length > 0 && ordered[0].days < -120 && !ordered.some(d => d.days >= 0);
   if (old) { score = Math.min(score, 3); notes.push(`Ogłoszenie może być nieaktualne (data na stronie ${ordered[0].x.toLocaleDateString('pl-PL')}).`); }
   // Tylko chrześcijańskie studia albo takie, które otwarcie pracują dla kościołów i organizacji chrześcijańskich.
-  if (!FAITH_RE.test(full)) { score = Math.min(score, 2); notes.push('Na stronie nie ma słów związanych z wiarą: to raczej studio komercyjne.'); }
+  if (!CHRISTIAN_WORK_RE.test(full)) { score = Math.min(score, 2); notes.push('Na stronie nie ma słów związanych z wiarą: to raczej studio komercyjne.'); }
   const suggested = collabProjects(text, seg);
   const proj = PORTFOLIO.find(p => p.id === suggested[0]) || null;
   const why = [hire ? 'aktualne ogłoszenie dla animatora lub freelancera' : roster ? 'przyjmują zgłoszenia freelancerów' : producer ? 'firma produkuje animacje (bez ogłoszenia)' : 'brak dowodu zapotrzebowania'];
