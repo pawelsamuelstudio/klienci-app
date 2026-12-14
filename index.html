@@ -218,7 +218,7 @@ function leadProject(l) {
 }
 
 /* ============ Słowniki ============ */
-const SEG = { 'PL-WYD': 'Wydarzenia PL', 'PL-WSP': 'Wspólnoty PL', 'INST': 'Firmy i instytucje', 'ZAG': 'Zagranica' };
+const SEG = { 'STUDIO': 'Studia i agencje', 'PROD': 'Producenci chrześcijańscy', 'PL-WYD': 'Wydarzenia PL', 'PL-WSP': 'Wspólnoty PL', 'INST': 'Firmy i instytucje', 'ZAG': 'Zagranica' };
 const STATUS = {
   nowy: { label: 'Nowy', dot: 'bg-fg2' }, oceniony: { label: 'Oceniony', dot: 'bg-fg2' },
   do_wyslania: { label: 'Do wysłania', dot: 'bg-accent' }, wyslany: { label: 'Wysłany', dot: 'border border-fg3 bg-transparent' },
@@ -230,7 +230,7 @@ const REJECT = ['Za późno: wydarzenie za mniej niż 4 tygodnie', 'Za mały bud
 const Status = ({ s }) => { const m = STATUS[s] || STATUS.nowy; return (
   <span className={cn('inline-flex items-center gap-2 whitespace-nowrap text-[0.9375rem]', m.text || 'text-fg2')}><span className={cn('h-1.5 w-1.5 rounded-full', m.dot)} />{m.label}</span>); };
 const Score = ({ score }) => score
-  ? <span className="font-mono text-[0.9375rem] tabular-nums"><span className={score === 3 ? 'text-fg' : score === 2 ? 'text-fg2' : 'text-fg3'}>{score}</span><span className="text-fg3">/3</span></span>
+  ? <span className="font-mono text-[0.9375rem] tabular-nums"><span className={score >= 4 ? 'text-accent' : score === 3 ? 'text-fg' : 'text-fg3'}>{score}</span><span className="text-fg3">/5</span></span>
   : <span className="font-mono text-[0.9375rem] text-fg3">–</span>;
 function makeFollowup(l) {
   const subj = 'Re: ' + (l.draft ? l.draft.subject : l.org), topic = l.topic || (l.lang === 'EN' ? 'animation' : 'animacji');
@@ -325,13 +325,16 @@ async function fc(key, path, body) {
 const fcError = e => e && e.status === 401 ? 'Klucz Firecrawl jest nieprawidłowy' : e && e.status === 402 ? 'Brak kredytów Firecrawl w tym miesiącu' : e && e.status === 429 ? 'Za dużo zapytań naraz, spróbuj za chwilę' : 'Brak połączenia z Firecrawl';
 const domainOf = u => { try { return new URL(u).hostname.replace(/^www\./, '').toLowerCase(); } catch (e) { return ''; } };
 // Serwisy, z których nie da się potwierdzić organizacji ani kontaktu (posty, przekierowania, sprzedaż biletów).
-const SKIP_HOSTS = /(^|\.)(google\.[a-z.]+|facebook\.com|instagram\.com|youtube\.com|youtu\.be|tiktok\.com|x\.com|twitter\.com|eventbrite\.[a-z.]+|wikipedia\.org|reddit\.com|pinterest\.[a-z.]+|quora\.com|imdb\.com|spotify\.com|apple\.com|amazon\.[a-z.]+|ebay\.[a-z.]+|allegro\.pl|tripadvisor\.[a-z.]+|yelp\.com|ticketmaster\.[a-z.]+|eventim\.[a-z.]+|livenation\.com|universalorlando\.com|universalstudios\.com|disney[a-z]*\.com|seaworld\.com|fox[0-9]*[a-z]*\.com|cnn\.com|nbcnews\.com|abcnews\.go\.com|cbsnews\.com|bbc\.co\.uk|bbc\.com|nytimes\.com|usatoday\.com|tvn24\.pl|onet\.pl|wp\.pl|interia\.pl|gazeta\.pl|wyborcza\.pl|rmf24\.pl|polsatnews\.pl|o2\.pl)$/i;
+const SKIP_HOSTS = /(^|\.)(google\.[a-z.]+|facebook\.com|instagram\.com|youtube\.com|youtu\.be|tiktok\.com|x\.com|twitter\.com|eventbrite\.[a-z.]+|wikipedia\.org|reddit\.com|pinterest\.[a-z.]+|quora\.com|imdb\.com|spotify\.com|apple\.com|amazon\.[a-z.]+|ebay\.[a-z.]+|allegro\.pl|tripadvisor\.[a-z.]+|yelp\.com|ticketmaster\.[a-z.]+|eventim\.[a-z.]+|livenation\.com|universalorlando\.com|universalstudios\.com|disney[a-z]*\.com|seaworld\.com|fox[0-9]*[a-z]*\.com|cnn\.com|nbcnews\.com|abcnews\.go\.com|cbsnews\.com|bbc\.co\.uk|bbc\.com|nytimes\.com|usatoday\.com|indeed\.[a-z.]+|ziprecruiter\.com|glassdoor\.[a-z.]+|upwork\.com|fiverr\.com|freelancer\.[a-z.]+|twine\.net|mandy\.com|starnow\.[a-z.]+|behance\.net|vimeo\.com|clutch\.co|schoolofmotion\.com|animationclub\.school|startup\.jobs|wethemakers\.club|purpose\.jobs|animationandvfxjobs\.com|ingamejob\.com|workwithindies\.com|christiantechjobs\.io|pracuj\.pl|olx\.pl|tvn24\.pl|onet\.pl|wp\.pl|interia\.pl|gazeta\.pl|wyborcza\.pl|rmf24\.pl|polsatnews\.pl|o2\.pl)$/i;
 // LinkedIn: tylko profile organizacji (/company/), nigdy profile osób ani posty. Strony LinkedIn nie są pobierane.
+// Strony z ofertami w systemach rekrutacyjnych (Workable, Lever…): jedna firma = host + pierwsza część adresu.
+const ATS_HOST = /(^|\.)(workable\.com|lever\.co|greenhouse\.io|gem\.com|ashbyhq\.com|recruitee\.com|teamtailor\.com|bamboohr\.com|breezy\.hr|personio\.(de|com))$/i;
+const siteKey = url => { const d = domainOf(url); if (!ATS_HOST.test(d)) return d; try { return d + '/' + (new URL(url).pathname.split('/')[1] || ''); } catch (e) { return d; } };
 const isLinkedIn = dom => /(^|\.)linkedin\.com$/i.test(dom);
 const liCompany = url => { const m = (url || '').match(/linkedin\.com\/company\/([^/?#]+)/i); return m ? m[1].toLowerCase() : ''; };
 const normName = s => (s || '').toLowerCase().replace(/\(.*?\)/g, '').replace(/[^a-ząćęłńóśźż0-9]+/g, '');
 // Tylko ogólne adresy organizacji, nigdy prywatne adresy osób.
-const GENERAL_MAIL = /^(info|kontakt|contact|contacts|biuro|office|sekretariat|secretariat|hello|media|press|prasa|redakcja|kuria|parafia|recepcja|zapisy|rejestracja|registration|events?|team|poczta|administracja|fundacja|festiwal|festival|church|ministry|mission|misje|szkola|school|muzeum|museum|wydawnictwo|marketing|promocja)@/i;
+const GENERAL_MAIL = /^(jobs|job|careers|career|hr|recruitment|recruiting|rekrutacja|praca|talent|freelance|work|studio|info|kontakt|contact|contacts|biuro|office|sekretariat|secretariat|hello|media|press|prasa|redakcja|kuria|parafia|recepcja|zapisy|rejestracja|registration|events?|team|poczta|administracja|fundacja|festiwal|festival|church|ministry|mission|misje|szkola|school|muzeum|museum|wydawnictwo|marketing|promocja)@/i;
 const generalEmail = text => ((text || '').match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi) || []).map(x => x.toLowerCase()).find(x => GENERAL_MAIL.test(x)) || '';
 const contactLinkOf = (links, dom) => (links || []).find(l => domainOf(l) === dom && !l.includes('#') && /kontakt|contact/i.test(l)) || '';
 
@@ -403,7 +406,78 @@ const FAITH_RE = /chrześcija|chrzescija|katolic|ewangeli|kości|kosciol|parafi|
 const COMPETITOR_RE = /design team|graphics and videos|videos? for churches|church media (agency|team|squad)|video production (company|services|for)|production company|creative agency|media agency|we (create|make|produce) (videos|animations|films)|motion design|monthly subscription|agencja (reklamowa|kreatywna|marketingowa)|studio (animacji|filmowe|graficzne)|produkcja (wideo|filmów|filmow)|tworzymy (filmy|animacje)/i;
 // Całe słowo zamiast urwanego rdzenia, np. „pielgrzymka” zamiast „pielgrzymk”.
 const wordAt = (text, re) => { const m = re.exec(text || ''); if (!m) return ''; const rest = text.slice(m.index + m[0].length).match(/^[a-ząćęłńóśźżA-ZĄĆĘŁŃÓŚŹŻ]*/)[0]; return (m[0] + rest).trim(); };
+// ===== Ocena 1–5 według dowodów zakupu =====
+// 5 aktualne ogłoszenie dla animatora/freelancera · 4 przyjmują zgłoszenia freelancerów · 3 regularnie produkują animacje
+// 2 prawdopodobna potrzeba bez dowodu · 1 hipoteza. Fakty (cytaty ze strony) osobno od przypuszczeń.
+const ROLE = '(animat|motion design|motion artist|motion graphic|3d artist|2d artist|cg artist|grafik|montaż|ilustrat|illustrat|storyboard)';
+const HIRING_RE = new RegExp("(we([’']re| are)( currently| constantly| always)? (looking|searching) for|we[’']?re (hiring|recruiting)|job positions|we are hiring|now hiring|open (position|role)s?|current (opportunities|openings)|job (posting|description)|szukamy|poszukujemy|zatrudnimy|rekrutujemy|dołącz do (nas|zespołu))[^.\\n]{0,160}" + ROLE, 'i');
+const ROLE_RE = /(freelance|contract|part[- ]time|remote)\s+(2d\s+|3d\s+|character\s+|cg\s+|senior\s+)?(animator|motion designer|motion artist)|(animator|motion designer|motion artist)\s*\((remote|freelance)/i;
+const APPLY_RE = /apply|application form|send (us )?your (cv|portfolio|reel|showreel|availability)|wyślij (cv|portfolio)|aplikuj|prześlij (cv|portfolio)/i;
+const ROSTER_RE = /(roster of freelancers|freelance (talent|network|pool|roster)|register (your )?interest|work (for|with) us|join our (roster|network|talent|freelance)|submit (your )?(portfolio|reel|showreel)|send (us )?your (portfolio|reel|showreel)|współprac\w* z freelancer|baza freelancer|prześlij (nam )?portfolio|open to freelance)/i;
+const PRODUCER_RE = /(animation studio|studio animacji|animated (series|videos|films|explainers|content)|we (create|make|produce) (animated|animation)|motion design studio|explainer videos?|production (company|studio)|serie animowane|produkcja animacji|post[- ]production studio)/i;
+const RED_RE = /(eligible to work (in|for) (the )?(uk|us|united states|a uk company)|must be (based|located) in (the )?(uk|us|usa|united states|canada|london|new york)|on[- ]site only|in[- ]office only|relocat|unpaid|volunteer|wolontariat|bezpłatn|internship|praktyk)/i;
+const MY_TOOLS = [['After Effects', /after effects/i], ['Moho', /\bmoho\b/i], ['Blender', /blender/i]];
+const OTHER_TOOLS = /\bmaya\b|houdini|unreal|toon boom|harmony|cinema 4d|\bc4d\b|3ds max|tvpaint|adobe animate/i;
+// Zdanie ze strony, w którym jest dowód (do pokazania jako „fakt”).
+function quoteAt(text, re) { const m = re.exec(text || ''); if (!m) return ''; const s = Math.max(text.lastIndexOf('\n', m.index), text.lastIndexOf('. ', m.index)) + 1; let e = text.slice(m.index).search(/[.!?\n]/); e = e < 0 ? text.length : m.index + e + 1; return cut(text.slice(s, e).replace(/[#*_`>]+/g, ' '), 240); }
 function scoreLead(lead, page) {
+  const head = [lead.signal, page.title].join(' \n ');
+  const body = mainText(page.markdown).slice(0, 8000);
+  const text = [head, body].join(' \n ');
+  const seg = lead.segment;
+  // Ogłoszenia: cała strona (krótkie nagłówki typu „We’re recruiting!” też się liczą), bez adresów linków.
+  const full = [head, (page.markdown || '').replace(/!\[[^\]]*\]\([^)]*\)/g, ' ').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').slice(0, 20000)].join(' \n ');
+  const hire = HIRING_RE.test(full) || (ROLE_RE.test(full) && APPLY_RE.test(full)) || (/we[’']?re recruiting|job positions|open positions|current openings/i.test(full) && /\banimator\b|motion designer/i.test(full));
+  const roster = ROSTER_RE.test(full);
+  const producer = PRODUCER_RE.test(text);
+  const collab = seg === 'STUDIO' || seg === 'PROD' || hire;
+  if (!collab) {
+    // Wydarzenia i organizacje: najwyżej 3/5 (okazja bez dowodu zakupu).
+    const ev = scoreEvents(lead, page);
+    return { ...ev, kind: 'zlecenie', checkedAt: iso(new Date()), evidence: ev.score >= 3 ? 'Okazja na stronie: ' + cut(lead.signal, 200) : '', guess: 'Organizacja ma okazję (wydarzenie, jubileusz, kampanię), ale nie ma dowodu, że zamawia animacje.' };
+  }
+  let score = hire ? 5 : roster ? 4 : producer ? 3 : 2;
+  const fact = hire ? (quoteAt(full, HIRING_RE) || quoteAt(full, ROLE_RE) || quoteAt(full, /\banimator\b|motion designer/i)) : roster ? quoteAt(full, ROSTER_RE) : producer ? quoteAt(text, PRODUCER_RE) : '';
+  const tools = MY_TOOLS.filter(([, re]) => re.test(full)).map(([n]) => n);
+  const notes = [];
+  let red = (full.match(RED_RE) || [])[0];
+  // Wymóg UK/USA nie dotyczy, jeśli ogłoszenie dopuszcza też Europę albo pracę z dowolnego miejsca.
+  if (red && /(uk|us|usa|united states|canada|london|new york)/i.test(red) && /uk or europe|europe|\beu\b|\bcet\b|worldwide|anywhere/i.test(full) && !/eligible to work/i.test(red)) red = '';
+  if (red) { score = Math.min(score, 2); notes.push(`Uwaga na warunki: „${red}”. Sprawdź, czy możesz współpracować zdalnie z Polski i czy to płatna praca.`); }
+  if (hire && /donat|darowizn|wolontariusz|volunteer/i.test(full)) { score = Math.min(score, 3); notes.push('Organizacja żyje z darowizn: sprawdź, czy to płatna współpraca.'); }
+  if (hire && !tools.length && OTHER_TOOLS.test(full)) { score = Math.min(score, 4); notes.push('Ogłoszenie wymienia inne programy niż Twoje: sprawdź wymagania.'); }
+  const ordered = allDates(head + '\n' + (page.markdown || '').replace(/!\[[^\]]*\]\([^)]*\)/g, ' ').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1 ').slice(0, 20000));
+  const old = ordered.length > 0 && ordered[0].days < -120 && !ordered.some(d => d.days >= 0);
+  if (old) { score = Math.min(score, 3); notes.push(`Ogłoszenie może być nieaktualne (data na stronie ${ordered[0].x.toLocaleDateString('pl-PL')}).`); }
+  if (seg === 'PROD' && !FAITH_RE.test(text)) notes.push('Na stronie nie ma słów związanych z wiarą: to raczej studio komercyjne.');
+  const suggested = collabProjects(text, seg);
+  const proj = PORTFOLIO.find(p => p.id === suggested[0]) || null;
+  const why = [hire ? 'aktualne ogłoszenie dla animatora lub freelancera' : roster ? 'przyjmują zgłoszenia freelancerów' : producer ? 'firma produkuje animacje (bez ogłoszenia)' : 'brak dowodu zapotrzebowania'];
+  why.push(tools.length ? 'Twoje programy w ogłoszeniu: ' + tools.join(', ') : 'nie wymieniają Twoich programów');
+  const guess = hire ? 'Prawdopodobnie przyjmą zgłoszenie z portfolio; nie wiadomo, jakie mają stawki.' : roster ? 'Prawdopodobnie zapiszą Cię do bazy i odezwą się przy projekcie.' : producer ? 'Możliwe, że czasem zlecają pracę na zewnątrz, ale nie piszą o tym.' : 'Hipoteza: firma mogłaby potrzebować animatora.';
+  return {
+    score, status: 'oceniony', kind: 'wspolpraca', checkedAt: iso(new Date()), evidence: fact, guess, tools,
+    reason: 'Ocena automatyczna: ' + why.join(', ') + '.',
+    suggested, projectId: proj ? proj.id : null, projectTitle: proj ? proj.title : '', projectType: proj ? proj.type : '', projectUrl: proj ? (lead.lang === 'EN' ? proj.en : proj.pl) : '',
+    notes: [baseNotes(lead.notes), ...notes].filter(Boolean).join(' '),
+  };
+}
+// Projekty do zgłoszenia: według tego, co studio robi i jakich programów szuka.
+function collabProjects(text, seg) {
+  const groups = [
+    [/after effects|motion design|motion graphic|kinetic|social media|promo|commercial|reklam/gi, [21, 22]],
+    [/blender|\b3d\b|cgi|product visuali/gi, [6, 28]],
+    [/character|postaci|kids|children|dzieci|moho|cut-?out|rigging/gi, [3, 11]],
+    [/explainer|e-?learning|edukac|education/gi, [10, 1]],
+    [/logo|brand identity|identity|marka/gi, [25, 9]],
+  ].map(([re, ids]) => [((text || '').match(re) || []).length, ids]).filter(([n]) => n > 0).sort((a, b) => b[0] - a[0]);
+  const out = [], add = ids => ids.forEach(id => { if (!out.includes(id)) out.push(id); });
+  if (seg === 'PROD') add([1, 26]);
+  groups.forEach(([, ids]) => add(ids));
+  add([21, 1, 6]);
+  return out.filter(id => PORTFOLIO.some(p => p.id === id)).slice(0, 3);
+}
+function scoreEvents(lead, page) {
   // Najpierw tytuł i opis (tam jest sygnał), dopiero potem cała strona (tam bywa menu i stopka).
   const head = [lead.signal, page.title].join(' \n ');
   const body = mainText(page.markdown).slice(0, 6000);
@@ -441,7 +515,7 @@ function scoreLead(lead, page) {
   if (li) { score = Math.min(score, 2); notes.push('LinkedIn: profil organizacji, bez świeżego sygnału. Napisz przez profil albo znajdź ogólny kontakt na ich stronie.'); }
   if (near) notes.push('Termin może być za blisko (mniej niż 4 tygodnie), sprawdź w źródle.');
   return {
-    score, status: 'oceniony', reason: 'Ocena automatyczna: ' + why.join(', ') + '.',
+    score: Math.min(score, 3), status: 'oceniony', reason: 'Ocena automatyczna: ' + why.join(', ') + '.',
     suggested, projectId: proj ? proj.id : null, projectTitle: proj ? proj.title : '', projectType: proj ? proj.type : '',
     projectUrl: proj ? (lead.lang === 'EN' ? proj.en : proj.pl) : '',
     notes: [baseNotes(lead.notes), ...notes].filter(Boolean).join(' '),
@@ -450,18 +524,29 @@ function scoreLead(lead, page) {
 // Notatki bez poprzednich uwag automatu (żeby ponowna ocena ich nie dublowała).
 const AUTO_NOTES = [/Sprawdź organizatora: źródło to artykuł lub portal, nie strona organizacji\./g, /Na stronie nie ma słów związanych z wiarą: sprawdź, czy to organizacja z niszy\./g,
   /Możliwy konkurent: firma, która sama robi grafikę, wideo lub animację\./g, /LinkedIn: profil organizacji, bez świeżego sygnału\. Napisz przez profil albo znajdź ogólny kontakt na ich stronie\./g,
-  /Termin może być za blisko \(mniej niż 4 tygodnie\), sprawdź w źródle\./g, /Relacja z wydarzenia, które już się odbyło \([^)]*\)\./g];
+  /Termin może być za blisko \(mniej niż 4 tygodnie\), sprawdź w źródle\./g, /Relacja z wydarzenia, które już się odbyło \([^)]*\)\./g,
+  /Uwaga na warunki: „[^”]*”\. Sprawdź, czy możesz współpracować zdalnie z Polski i czy to płatna praca\./g, /Ogłoszenie wymienia inne programy niż Twoje: sprawdź wymagania\./g,
+  /Ogłoszenie może być nieaktualne \(data na stronie [^)]*\)\./g, /Organizacja żyje z darowizn: sprawdź, czy to płatna współpraca\./g, /Na stronie nie ma słów związanych z wiarą: to raczej studio komercyjne\./g];
 const baseNotes = n => AUTO_NOTES.reduce((s, re) => s.replace(re, ''), n || '').replace(/\s+/g, ' ').trim();
 // Jedno zdanie po ludzku na górę karty leada.
 function leadSummary(l) {
   const n = l.notes || '';
+  if (l.kind === 'wspolpraca') {
+    if (/Uwaga na warunki/.test(n)) return 'Ogłoszenie ma warunki, które mogą Cię wykluczać. Sprawdź je, zanim się zgłosisz.';
+    if (/żyje z darowizn/.test(n)) return 'Szukają animatora, ale to organizacja z darowizn. Zapytaj o wynagrodzenie, zanim zaczniesz.';
+    if (/może być nieaktualne/.test(n)) return 'Ogłoszenie może być stare. Sprawdź, czy nadal przyjmują zgłoszenia.';
+    if (l.score >= 5) return 'Aktualnie szukają animatora lub freelancera. Wyślij zgłoszenie z portfolio.';
+    if (l.score === 4) return 'Przyjmują zgłoszenia freelancerów. Warto wysłać portfolio i dostępność.';
+    if (l.score === 3) return 'Produkują animacje, ale nie ma ogłoszenia. Zgłoszenie „na zapas”, bez pewności odpowiedzi.';
+    return 'Brak dowodu, że szukają animatora. Raczej odrzuć.';
+  }
   if (/Relacja z wydarzenia/.test(n)) return 'Relacja z wydarzenia, które już się odbyło. Raczej odrzuć.';
   if (/Możliwy konkurent/.test(n)) return 'To raczej konkurencja (firma robiąca grafikę lub wideo). Raczej odrzuć.';
   if (/Na stronie nie ma słów/.test(n)) return 'Organizacja chyba spoza Twojej niszy. Sprawdź źródło, zanim zatwierdzisz.';
   if (/Sprawdź organizatora/.test(n)) return 'Źródło to artykuł z portalu, a nie strona organizacji. Sprawdź, kto organizuje wydarzenie.';
   if (/LinkedIn: profil/.test(n)) return 'Profil organizacji z LinkedIn, bez konkretnej okazji. Napisz, jeśli pasuje do Twojej oferty.';
   if (/Termin może być/.test(n)) return 'Termin może być za blisko. Sprawdź datę w źródle.';
-  if (l.score === 3) return 'Mocny lead: jest okazja, oznaki budżetu i kontakt. Sprawdź źródło i zatwierdź.';
+  if (l.score === 3) return 'Okazja z oznakami budżetu i kontaktem, ale bez dowodu, że zamawiają animacje. Sprawdź źródło.';
   if (l.score === 2) return 'Średni lead. Sprawdź źródło, zanim zatwierdzisz.';
   if (l.score === 1) return 'Słaby lead. Raczej odrzuć.';
   return 'Lead czeka na ocenę.';
@@ -507,7 +592,23 @@ Object.assign(TEMPLATE_IDEAS, {
   30: { pl: ['Można przygotować animowaną wizualizację, która przedłuży wystawę w formie filmu.', 'To wizualizacja towarzysząca wystawie sztuki.'],
         en: ['I could create an animated visualization that extends the exhibition into a film.', 'It is a visualization made to accompany an art exhibition.'] },
 });
+// Zgłoszenie do studia / producenta (współpraca freelancera). Bez stawek.
+function applicationDraft(l) {
+  const en = l.lang === 'EN';
+  const ids = (l.suggested && l.suggested.length ? l.suggested : collabProjects([l.signal, l.org].join(' '), l.segment));
+  const main = PORTFOLIO.find(p => p.id === l.projectId);
+  const projs = [main, ...ids.map(id => PORTFOLIO.find(p => p.id === id))].filter((p, i, a) => p && a.findIndex(x => x && x.id === p.id) === i).slice(0, 2);
+  const tools = (l.tools && l.tools.length ? l.tools : ['After Effects', 'Moho', 'Blender']).map(x => !en && x === 'Blender' ? 'Blenderze' : x);
+  const toolsTxt = tools.length > 1 ? tools.slice(0, -1).join(', ') + (en ? ' and ' : ' i ') + tools[tools.length - 1] : tools[0];
+  const seen = l.score >= 5 ? (en ? 'you are looking for freelance animators' : 'szukają Państwo animatorów do współpracy') : (en ? 'you welcome freelance collaborators' : 'przyjmują Państwo zgłoszenia freelancerów');
+  const chr = l.segment === 'PROD' ? (en ? ' Much of my work is for Christian clients, including Bible Unbound and diocesan events.' : ' Dużo pracuję dla klientów chrześcijańskich, m.in. dla Bible Unbound i wydarzeń diecezjalnych.') : '';
+  const list = projs.map(p => `– ${p.title}: ${en ? p.en : p.pl}`).join('\n\n');
+  return en
+    ? { subject: `Freelance 2D/3D animator – portfolio for ${cut(l.org, 50)}`, body: `Hello,\n\nI saw on your website that ${seen}. I'm a freelance 2D/3D animator and motion designer based in Poland (CET), working remotely in ${toolsTxt}.${chr}\n\nRecent work that may fit your projects:\n\n${list}\n\nI'm available for short projects as well as longer collaboration. Should I send my showreel, or apply through your form?\n\n[Twój podpis]` }
+    : { subject: `Animator 2D/3D do współpracy – portfolio dla ${cut(l.org, 50)}`, body: `Dzień dobry,\n\nna Państwa stronie przeczytałem, że ${seen}. Jestem animatorem 2D/3D i motion designerem z Polski, pracuję zdalnie w ${toolsTxt}.${chr}\n\nPrzykładowe realizacje, które mogą pasować do Państwa projektów:\n\n${list}\n\nJestem dostępny zarówno przy krótkich projektach, jak i przy dłuższej współpracy. Czy mogę przesłać showreel albo wypełnić Państwa formularz?\n\n[Twój podpis]` };
+}
 function makeDraft(l) {
+  if (l.kind === 'wspolpraca') return applicationDraft(l);
   const en = l.lang === 'EN';
   const title = cut(((l.signal || '').split(/:\s/)[0] || l.org || '').replace(/[„”"]/g, ''), 90) || cut(l.org, 90);
   const proj = PORTFOLIO.find(p => p.id === l.projectId);
@@ -533,19 +634,20 @@ function exampleSentence(p, en, extra) {
   if (extra) return en ? `Another example: "${p.title}": ${p.en}.` : `Inny przykład: „${p.title}” (${p.type.charAt(0).toLowerCase() + p.type.slice(1)}): ${p.pl}.`;
   return en ? `I made a similar piece for "${p.title}": ${p.en}.${t ? ' ' + t.en[1] : ''}` : `Podobną realizację zrobiłem przy projekcie „${p.title}”: ${p.pl}.${t ? ' ' + t.pl[1] : ''}`;
 }
-function swapExample(body, idx, p, en, extra) { const pars = body.split('\n\n'); pars[idx] = exampleSentence(p, en, extra); return pars.join('\n\n'); }
+function swapExample(body, idx, p, en, extra) { const pars = body.split('\n\n'); pars[idx] = /^– /.test(pars[idx]) ? `– ${p.title}: ${en ? p.en : p.pl}` : exampleSentence(p, en, extra); return pars.join('\n\n'); }
 function removeExample(body, idx) { const pars = body.split('\n\n'); pars.splice(idx, 1); return pars.join('\n\n'); }
 function addExample(body, p, en) {
   const pars = body.split('\n\n'); const links = linkedProjects(body);
   let at = links.length ? links[links.length - 1].i + 1 : pars.findIndex(x => /\?\s*$/.test(x.trim()));
   if (at < 0) at = Math.max(0, pars.length - 1);
-  pars.splice(at, 0, exampleSentence(p, en, links.length > 0)); return pars.join('\n\n');
+  const bullet = links.length && /^– /.test(pars[links[links.length - 1].i]);
+  pars.splice(at, 0, bullet ? `– ${p.title}: ${en ? p.en : p.pl}` : exampleSentence(p, en, links.length > 0)); return pars.join('\n\n');
 }
 
 // Ponowna ocena nie rusza szkicu ani projektu, jeśli szkic już jest (mógł go poprawić użytkownik).
 // Wyjątek: szkic z szablonu, którego nikt nie zmieniał, dostaje nowy projekt i nowy szkic.
 const untouchedTemplate = l => !!l.draft && JSON.stringify(l.draft) === JSON.stringify(makeDraft(l));
-const keepWritten = (l, s) => (l.draft && !untouchedTemplate(l)) ? { score: s.score, reason: s.reason, notes: s.notes, status: s.status, suggested: s.suggested } : { ...s, draft: makeDraft({ ...l, ...s }) };
+const keepWritten = (l, s) => (l.draft && !untouchedTemplate(l)) ? { score: s.score, reason: s.reason, notes: s.notes, status: s.status, suggested: s.suggested, kind: s.kind, evidence: s.evidence, guess: s.guess, tools: s.tools, checkedAt: s.checkedAt } : { ...s, draft: makeDraft({ ...l, ...s }) };
 
 // Oceń leady bez oceny: pobiera stronę źródła (1 kredyt na lead).
 async function scoreExisting(key, leads, say) {
@@ -567,6 +669,15 @@ async function scoreList(key, todo, say) {
   }
   return { patches, credits, count: Object.keys(patches).length };
 }
+// Nazwa firmy: nazwa serwisu, chyba że to techniczny skrót (np. login właściciela strony); wtedy tytuł strony.
+const GENERIC_TITLE = /^(join|careers?|jobs?|work (for|with) us|freelance|opportunit|open roles|current|home|praca|kariera|dołącz)/i;
+const hostName = d => { const h = (d || '').split('/')[0].replace(/^(www|jobs|careers|apply)\./, '').split('.')[0]; return h ? h.charAt(0).toUpperCase() + h.slice(1) : ''; };
+const orgName = (m, c) => {
+  const sn = m.ogSiteName || m['og:site_name'] || '';
+  if (sn && !/^[a-z0-9_-]+$/.test(sn)) return sn;
+  const parts = (m.title || c.title || '').split(/\s+[|–—-]\s+|:\s+/).map(s => s.trim()).filter(s => s && !GENERIC_TITLE.test(s));
+  return parts.length ? parts[parts.length - 1] : (hostName(c.dom) || m.title || c.title || c.dom);
+};
 const cut = (s, n) => { s = (s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
 
 async function runSearch(key, settings, leads, say) {
@@ -585,7 +696,8 @@ async function runSearch(key, settings, leads, say) {
     found += web.length;
     const list = [];
     for (const w of web) {
-      const dom = domainOf(w.url); if (!dom || SKIP_HOSTS.test(dom)) continue;
+      const host = domainOf(w.url); if (!host || SKIP_HOSTS.test(host)) continue;
+      const dom = siteKey(w.url);
       if (isLinkedIn(dom)) {
         const slug = liCompany(w.url); if (!slug) continue;
         const key = 'linkedin.com/company/' + slug, name = cut((w.title || slug).replace(/\s*[|\-–]\s*LinkedIn.*$/i, ''), 90);
@@ -600,11 +712,12 @@ async function runSearch(key, settings, leads, say) {
   }
   // Kandydaci na zmianę z każdego zapytania, żeby nie brać wszystkich z jednego.
   const cands = []; for (let r = 0; r < 8; r++) perQuery.forEach(l => l[r] && cands.push(l[r]));
-  const max = Math.min(settings.perDay || 5, FC_LIMIT.scrapes);
+  // Czytamy do 8 stron, a zostawiamy tylko wartościowe (ocena 3–5), najwyżej 5.
+  const max = 8;
   let scrapes = 0; const pages = [];
   const chosen = cands.slice(0, max);
   const liCands = chosen.filter(c => c.li);
-  for (const c of chosen.filter(c => !c.li).slice(0, 7)) {
+  for (const c of chosen.filter(c => !c.li).slice(0, 8)) {
     say(`Czytam stronę (${scrapes + 1}): ${c.dom}`);
     try { const j = await fc(key, 'scrape', { url: c.url, formats: ['markdown', 'links'], onlyMainContent: false }); scrapes++; credits += j.creditsUsed || 1; pages.push({ c, d: j.data || {} }); }
     catch (e) { scrapes++; credits += 1; if (e.status === 401 || e.status === 402) throw e; say(`Nie udało się odczytać: ${c.dom}`); }
@@ -620,10 +733,10 @@ async function runSearch(key, settings, leads, say) {
   }
   const day = iso(new Date()).replace(/-/g, '');
   let n = leads.filter(l => (l.id || '').startsWith('L' + day)).length;
-  const out = pages.filter(({ c, d }) => { const m = d.metadata || {}; const nm = normName(m.ogSiteName || m['og:site_name'] || m.title || c.title); if (nm && knownNames.has(nm)) return false; if (nm) knownNames.add(nm); return true; }).map(({ c, d, mail, link }) => {
+  const out = pages.filter(({ c, d }) => { const m = d.metadata || {}; const nm = normName(orgName(m, c)); if (nm && knownNames.has(nm)) return false; if (nm) knownNames.add(nm); return true; }).map(({ c, d, mail, link }) => {
     const m = d.metadata || {};
     const lead = {
-      id: `L${day}-${String(++n).padStart(2, '0')}`, org: cut(m.ogSiteName || m['og:site_name'] || m.title || c.title || c.dom, 90),
+      id: `L${day}-${String(++n).padStart(2, '0')}`, org: cut(orgName(m, c), 90),
       segment: c.q.segment || 'PL-WYD', country: c.q.country || 'PL', lang: (c.q.country || 'PL') === 'PL' ? 'PL' : 'EN',
       signal: cut([c.title, c.description].filter(Boolean).join(': '), 220), source: c.url, website: c.dom,
       contact: mail || link || '[do sprawdzenia]', added: iso(new Date()), status: 'nowy', score: null, reason: '',
@@ -631,6 +744,9 @@ async function runSearch(key, settings, leads, say) {
       sentAt: null, followupAt: null, reply: null, notes: 'Znalezione zapytaniem: ' + c.q.q, rejectReason: '',
     };
     const scored = { ...lead, ...scoreLead(lead, { markdown: d.markdown || '', title: m.title || c.title || '', siteName: m.ogSiteName || '' }) };
+    if (scored.kind === 'wspolpraca' && !/@/.test(scored.contact)) scored.contact = c.url;
+    // Polska firma (np. „Sp. z o.o.”, NIP) piszącą po angielsku: zgłoszenie i tak po polsku.
+    if (/sp\. z o\.o\.|\bNIP\b|\.pl\b/i.test((d.markdown || '').slice(-6000) + ' ' + c.dom) && scored.country !== 'PL') { scored.country = 'PL'; scored.lang = 'PL'; }
     return { ...scored, draft: makeDraft(scored) };
   });
   // Profile organizacji z LinkedIn: tylko nazwa i opis z wyników wyszukiwania, bez pobierania strony.
@@ -644,7 +760,10 @@ async function runSearch(key, settings, leads, say) {
     const scored = { ...lead, ...scoreLead(lead, { markdown: c.description || '', title: c.title, siteName: c.title }) };
     out.push({ ...scored, draft: makeDraft(scored) });
   }
-  return { leads: out, credits, searched: perQuery.length, scrapes, offset: (start + picked.length) % queries.length };
+  const good = out.filter(l => (l.score || 0) >= 3).sort((a, b) => b.score - a.score).slice(0, 5);
+  if (out.length > good.length) say(`Pominięte słabe wyniki (ocena 1–2) albo ponad limit 5: ${out.length - good.length}`);
+  good.forEach((l, i) => { l.id = `L${day}-${String(leads.filter(x => (x.id || '').startsWith('L' + day)).length + i + 1).padStart(2, '0')}`; });
+  return { leads: good, credits, searched: perQuery.length, scrapes, skipped: out.length - good.length, offset: (start + picked.length) % queries.length };
 }
 
 // Powiadomienia systemowe: każde urządzenie ma własny przełącznik.
@@ -826,7 +945,7 @@ function Leads({ data, tab, setTab, openLead }) {
   const list = data.leads.filter(t.f).filter(l => seg === 'all' || l.segment === seg)
     .filter(l => !q || ((l.org || '') + ' ' + (l.signal || '')).toLowerCase().includes(q.toLowerCase()))
     .filter(l => den === 'all' || (den === 'kat' ? isCatholic(l) : !isCatholic(l)))
-    .sort((a, b) => (stage(a) - stage(b)) || (isCatholic(b) - isCatholic(a)) || (b.score || 0) - (a.score || 0) || ((a.added || '') < (b.added || '') ? 1 : -1));
+    .sort((a, b) => (stage(a) - stage(b)) || (b.score || 0) - (a.score || 0) || (isCatholic(b) - isCatholic(a)) || ((a.added || '') < (b.added || '') ? 1 : -1));
   return (
     <div className="space-y-6">
       <h2 className="text-[32px] font-medium leading-tight">Leady <span className="text-fg3">{data.leads.length}</span></h2>
@@ -927,17 +1046,21 @@ function LeadSheet({ lead, patchLead, close, goMessage }) {
       </div>
       <Hair />
       <div className="space-y-4 p-6">
+        <Row k="Rodzaj">{lead.kind === 'wspolpraca' ? 'Współpraca: studio lub producent szuka animatorów' : 'Zlecenie: organizacja z okazją (wydarzenie, kampania)'}</Row>
+        {lead.evidence && <Row k="Fakt ze strony"><span className="italic">„{lead.evidence}”</span><div className="text-[0.9375rem] text-fg3">sprawdzone {lead.checkedAt ? fmt(lead.checkedAt) : ''} · źródło niżej</div></Row>}
+        {lead.guess && <Row k="Przypuszczenie">{lead.guess}<div className="text-[0.9375rem] text-fg3">to ocena aplikacji, nie fakt</div></Row>}
+        {lead.tools && lead.tools.length > 0 && <Row k="Twoje programy">{lead.tools.join(', ')}</Row>}
         <Row k="Sygnał">{lead.signal}</Row>
         {lead.source && <Row k="Źródło"><a href={lead.source} target="_blank" rel="noopener" className="inline-flex items-center gap-1 break-all text-fg underline decoration-fg/30 underline-offset-4 hover:decoration-fg">{lead.source.replace(/^https?:\/\//, '')}<Icon name="external" className="h-3.5 w-3.5 text-fg3" /></a></Row>}
         <Row k="Kontakt">{lead.contact || '[do sprawdzenia]'}<div className="text-[0.9375rem] text-fg3">ogólny kontakt organizacji</div></Row>
-        <Row k="Wyznanie">
+        {!(lead.kind === 'wspolpraca' && lead.segment === 'STUDIO') && <Row k="Wyznanie">
           <div className="flex flex-wrap gap-2">
             {[['katolickie', 'Katolickie'], ['inne', 'Inne chrześcijańskie']].map(([v, label]) => (
               <Button key={v} size="sm" variant={(isCatholic(lead) ? 'katolickie' : 'inne') === v ? 'default' : 'secondary'} onClick={() => set({ denom: v }, 'Zapisano: ' + label)}>{label}</Button>
             ))}
           </div>
           <div className="mt-1 text-[0.9375rem] text-fg3">{lead.denom ? 'Ustawione ręcznie.' : 'Rozpoznane automatycznie po słowach. Kliknij, jeśli się pomyliło.'}</div>
-        </Row>
+        </Row>}
         <Row k="LinkedIn">
           <div className="flex flex-wrap gap-2">
             <Button size="sm" variant="secondary" onClick={() => window.open('https://www.linkedin.com/search/results/companies/?keywords=' + encodeURIComponent(lead.org), '_blank', 'noopener')}><Icon name="external" />Organizacja</Button>
@@ -1328,7 +1451,7 @@ function SearchInfo({ open, onClose, lastSearch, search, start, scoreNow, rescor
       {!hasKey ? (
         <p className="mt-5 text-sm leading-6 text-fg2">Najpierw wklej klucz Firecrawl w Ustawieniach. Wystarczy raz na tym urządzeniu.</p>
       ) : (
-        <p className="mt-5 text-sm leading-6 text-fg2">Aplikacja przeszuka internet według zapytań z Ustawień, dopisze nowe organizacje i oceni je według reguł (1–3) z dopasowanym projektem. Jedno sprawdzenie zużywa do ok. 22 kredytów Firecrawl i trwa 1–2 minuty.</p>
+        <p className="mt-5 text-sm leading-6 text-fg2">Aplikacja przeszuka internet według zapytań z Ustawień i doda najwyżej 5 wartościowych wyników (ocena 3–5): przede wszystkim firmy, które szukają animatorów albo przyjmują zgłoszenia freelancerów. Jedno sprawdzenie zużywa do ok. 22 kredytów Firecrawl i trwa 1–2 minuty.</p>
       )}
       {search.log.length > 0 && (
         <div className="scroll-thin mt-4 max-h-48 space-y-1 overflow-y-auto rounded-lg border border-fg/[0.08] bg-side px-3 py-2 font-mono text-xs leading-5 text-fg3">
@@ -1337,7 +1460,7 @@ function SearchInfo({ open, onClose, lastSearch, search, start, scoreNow, rescor
       )}
       {r && (
         <div className="mt-4 space-y-1 text-sm">
-          {r.error ? <p className="text-accent">{r.error}</p> : r.scored !== undefined ? <p className="text-fg">Ocenione leady: {r.scored}</p> : r.drafted !== undefined ? <p className="text-fg">Napisane szkice: {r.drafted}. Znajdziesz je w Wiadomościach</p> : <p className="text-fg">{r.leads.length ? `Nowi klienci: ${r.leads.length}` : 'Nic nowego'}</p>}
+          {r.error ? <p className="text-accent">{r.error}</p> : r.scored !== undefined ? <p className="text-fg">Ocenione leady: {r.scored}</p> : r.drafted !== undefined ? <p className="text-fg">Napisane szkice: {r.drafted}. Znajdziesz je w Wiadomościach</p> : <p className="text-fg">{r.leads.length ? `Nowi klienci: ${r.leads.length}` : 'Nic wartościowego tym razem'}{r.skipped > 0 ? ` (pominięte słabe: ${r.skipped})` : ''}</p>}
           {r.leads && r.leads.length > 0 && <p className="text-fg2">{r.leads.map(l => l.org).join(', ')}</p>}
           {r.credits > 0 && <p className="font-mono text-xs text-fg3">zużyte kredyty Firecrawl: ok. {r.credits}</p>}
         </div>
