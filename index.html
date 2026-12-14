@@ -441,6 +441,9 @@ function scoreLead(lead, page) {
   const tools = MY_TOOLS.filter(([, re]) => re.test(full)).map(([n]) => n);
   const notes = [];
   let red = (full.match(RED_RE) || [])[0];
+  // Etat na miejscu albo praca zdalna tylko z USA (typowe w ogłoszeniach dużych kościołów) też wyklucza freelancera z Polski.
+  if (!red && /\bon[- ]?site\b/i.test(full) && !/\bremote\b|zdaln|hybrid/i.test(full)) red = 'On-site';
+  if (!red) { const us = full.match(/remote \((united states|us|usa)\)|us[- ]only|must (reside|live) in the (us|united states)/i); if (us) red = us[0]; }
   // Wymóg UK/USA nie dotyczy, jeśli ogłoszenie dopuszcza też Europę albo pracę z dowolnego miejsca.
   if (red && /(uk|us|usa|united states|canada|london|new york)/i.test(red) && /uk or europe|europe|\beu\b|\bcet\b|worldwide|anywhere/i.test(full) && !/eligible to work/i.test(red)) red = '';
   if (red) { score = Math.min(score, 2); notes.push(`Uwaga na warunki: „${red}”. Sprawdź, czy możesz współpracować zdalnie z Polski i czy to płatna praca.`); }
