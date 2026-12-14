@@ -325,7 +325,7 @@ async function fc(key, path, body) {
 const fcError = e => e && e.status === 401 ? 'Klucz Firecrawl jest nieprawidłowy' : e && e.status === 402 ? 'Brak kredytów Firecrawl w tym miesiącu' : e && e.status === 429 ? 'Za dużo zapytań naraz, spróbuj za chwilę' : 'Brak połączenia z Firecrawl';
 const domainOf = u => { try { return new URL(u).hostname.replace(/^www\./, '').toLowerCase(); } catch (e) { return ''; } };
 // Serwisy, z których nie da się potwierdzić organizacji ani kontaktu (posty, przekierowania, sprzedaż biletów).
-const SKIP_HOSTS = /(^|\.)(google\.[a-z.]+|facebook\.com|instagram\.com|youtube\.com|youtu\.be|tiktok\.com|x\.com|twitter\.com|eventbrite\.[a-z.]+|wikipedia\.org|reddit\.com|pinterest\.[a-z.]+|quora\.com|imdb\.com|spotify\.com|apple\.com|amazon\.[a-z.]+|ebay\.[a-z.]+|allegro\.pl|tripadvisor\.[a-z.]+|yelp\.com|ticketmaster\.[a-z.]+|eventim\.[a-z.]+|livenation\.com|universalorlando\.com|universalstudios\.com|disney[a-z]*\.com|seaworld\.com|fox[0-9]*[a-z]*\.com|cnn\.com|nbcnews\.com|abcnews\.go\.com|cbsnews\.com|bbc\.co\.uk|bbc\.com|nytimes\.com|usatoday\.com|indeed\.[a-z.]+|ziprecruiter\.com|glassdoor\.[a-z.]+|upwork\.com|fiverr\.com|freelancer\.[a-z.]+|twine\.net|mandy\.com|starnow\.[a-z.]+|behance\.net|vimeo\.com|clutch\.co|schoolofmotion\.com|animationclub\.school|startup\.jobs|wethemakers\.club|purpose\.jobs|animationandvfxjobs\.com|ingamejob\.com|workwithindies\.com|christiantechjobs\.io|jobstreet\.[a-z.]+|vollna\.com|contra\.com|lostmarble\.net|blenderartists\.org|cadcrowd\.com|useme\.com|animatedjobs\.com|remoterocketship\.com|jobgether\.com|g2\.com|awn\.com|remotegamejobs\.com|mediabistro\.com|jobleads\.com|thecreativeloft\.com|storyboardart\.org|artblast\.co|pracuj\.pl|olx\.pl|tvn24\.pl|onet\.pl|wp\.pl|interia\.pl|gazeta\.pl|wyborcza\.pl|rmf24\.pl|polsatnews\.pl|o2\.pl)$/i;
+const SKIP_HOSTS = /(^|\.)(google\.[a-z.]+|facebook\.com|instagram\.com|youtube\.com|youtu\.be|tiktok\.com|x\.com|twitter\.com|eventbrite\.[a-z.]+|wikipedia\.org|reddit\.com|pinterest\.[a-z.]+|quora\.com|imdb\.com|spotify\.com|apple\.com|amazon\.[a-z.]+|ebay\.[a-z.]+|allegro\.pl|tripadvisor\.[a-z.]+|yelp\.com|ticketmaster\.[a-z.]+|eventim\.[a-z.]+|livenation\.com|universalorlando\.com|universalstudios\.com|disney[a-z]*\.com|seaworld\.com|fox[0-9]*[a-z]*\.com|cnn\.com|nbcnews\.com|abcnews\.go\.com|cbsnews\.com|bbc\.co\.uk|bbc\.com|nytimes\.com|usatoday\.com|indeed\.[a-z.]+|ziprecruiter\.com|glassdoor\.[a-z.]+|upwork\.com|fiverr\.com|freelancer\.[a-z.]+|twine\.net|mandy\.com|starnow\.[a-z.]+|behance\.net|vimeo\.com|clutch\.co|schoolofmotion\.com|animationclub\.school|startup\.jobs|wethemakers\.club|purpose\.jobs|animationandvfxjobs\.com|ingamejob\.com|workwithindies\.com|christiantechjobs\.io|jobstreet\.[a-z.]+|vollna\.com|contra\.com|lostmarble\.net|blenderartists\.org|cadcrowd\.com|useme\.com|animatedjobs\.com|remoterocketship\.com|jobgether\.com|g2\.com|awn\.com|remotegamejobs\.com|mediabistro\.com|jobleads\.com|thecreativeloft\.com|storyboardart\.org|artblast\.co|pawelmotion\.com|arxiv\.org|researchgate\.net|issuu\.com|jstor\.org|ssrn\.com|academia\.edu|pracuj\.pl|olx\.pl|tvn24\.pl|onet\.pl|wp\.pl|interia\.pl|gazeta\.pl|wyborcza\.pl|rmf24\.pl|polsatnews\.pl|o2\.pl)$/i;
 // LinkedIn: tylko profile organizacji (/company/), nigdy profile osób ani posty. Strony LinkedIn nie są pobierane.
 // Strony z ofertami w systemach rekrutacyjnych (Workable, Lever…): jedna firma = host + pierwsza część adresu.
 const ATS_HOST = /(^|\.)(workable\.com|lever\.co|greenhouse\.io|gem\.com|ashbyhq\.com|recruitee\.com|teamtailor\.com|bamboohr\.com|breezy\.hr|personio\.(de|com))$/i;
@@ -452,7 +452,8 @@ function scoreLead(lead, page) {
   const ordered = allDates(head + '\n' + (page.markdown || '').replace(/!\[[^\]]*\]\([^)]*\)/g, ' ').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1 ').slice(0, 20000));
   const old = ordered.length > 0 && ordered[0].days < -120 && !ordered.some(d => d.days >= 0);
   if (old) { score = Math.min(score, 3); notes.push(`Ogłoszenie może być nieaktualne (data na stronie ${ordered[0].x.toLocaleDateString('pl-PL')}).`); }
-  if (seg === 'PROD' && !FAITH_RE.test(text)) notes.push('Na stronie nie ma słów związanych z wiarą: to raczej studio komercyjne.');
+  // Tylko chrześcijańskie studia albo takie, które otwarcie pracują dla kościołów i organizacji chrześcijańskich.
+  if (!FAITH_RE.test(full)) { score = Math.min(score, 2); notes.push('Na stronie nie ma słów związanych z wiarą: to raczej studio komercyjne.'); }
   const suggested = collabProjects(text, seg);
   const proj = PORTFOLIO.find(p => p.id === suggested[0]) || null;
   const why = [hire ? 'aktualne ogłoszenie dla animatora lub freelancera' : roster ? 'przyjmują zgłoszenia freelancerów' : producer ? 'firma produkuje animacje (bez ogłoszenia)' : 'brak dowodu zapotrzebowania'];
@@ -535,12 +536,13 @@ const baseNotes = n => AUTO_NOTES.reduce((s, re) => s.replace(re, ''), n || '').
 function leadSummary(l) {
   const n = l.notes || '';
   if (l.kind === 'wspolpraca') {
+    if (/to raczej studio komercyjne/.test(n)) return 'Studio komercyjne, bez związku z rynkiem chrześcijańskim. Raczej odrzuć.';
     if (/Uwaga na warunki/.test(n)) return 'Ogłoszenie ma warunki, które mogą Cię wykluczać. Sprawdź je, zanim się zgłosisz.';
     if (/żyje z darowizn/.test(n)) return 'Szukają animatora, ale to organizacja z darowizn. Zapytaj o wynagrodzenie, zanim zaczniesz.';
     if (/może być nieaktualne/.test(n)) return 'Ogłoszenie może być stare. Sprawdź, czy nadal przyjmują zgłoszenia.';
     if (l.score >= 5) return 'Aktualnie szukają animatora lub freelancera. Wyślij zgłoszenie z portfolio.';
     if (l.score === 4) return 'Przyjmują zgłoszenia freelancerów. Warto wysłać portfolio i dostępność.';
-    if (l.score === 3) return 'Produkują animacje, ale nie ma ogłoszenia. Zgłoszenie „na zapas”, bez pewności odpowiedzi.';
+    if (l.score === 3) return 'Chrześcijańskie studio lub firma, bez ogłoszenia o pracy. Zgłoszenie „na zapas”: przedstaw się i pokaż portfolio.';
     return 'Brak dowodu, że szukają animatora. Raczej odrzuć.';
   }
   if (/Relacja z wydarzenia/.test(n)) return 'Relacja z wydarzenia, które już się odbyło. Raczej odrzuć.';
@@ -1301,6 +1303,17 @@ function Settings({ data, patchSettings, conn, connect, refresh, gh, ghConnect, 
             </div>
           )}
           <p className="mt-4 text-[0.9375rem] leading-5 text-fg3">Klucz znajdziesz po zalogowaniu na firecrawl.dev (API Keys). Zostaje tylko w tej przeglądarce.</p>
+        </Section>
+        <Section title="Miejsca do sprawdzenia ręcznie" desc="Chrześcijańskie studia i społeczności animatorów, w których warto się pokazać. Raz, ręcznie, bez aplikacji">
+          <ul className="space-y-3 text-sm">
+            {[
+              ['Wonderstory: płatne zlecenia dla freelancerów (formularz)', 'https://wonderstory.net/work-for-us/'],
+              ['Christian Animation Network: społeczność chrześcijańskich animatorów (Discord)', 'https://christiananimationnetwork.com/'],
+              ['Faith-Based Animator Network', 'https://neighboringmovement.org/fan'],
+              ['InBetweeners: chrześcijańscy animatorzy w branży filmowej', 'https://hollywoodprayernetwork.org/inbetweeners'],
+              ['Catholic Professionals: katalog katolickich freelancerów (profil)', 'https://catholicprofessionals.net/'],
+            ].map(([label, url]) => <li key={url}><a href={url} target="_blank" rel="noopener" className="text-fg underline decoration-fg/30 underline-offset-4 hover:decoration-fg">{label}</a></li>)}
+          </ul>
         </Section>
         <Section title="Zapytania" desc="Aplikacja przy każdym sprawdzeniu bierze 6 kolejnych włączonych zapytań, po kolei w kółko">
           <div className="space-y-1">
